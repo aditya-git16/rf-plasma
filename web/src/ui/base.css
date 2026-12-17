@@ -1,0 +1,231 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--fs) / 1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  color: var(--mu);
+  cursor: default;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.katex {
+  font-size: 1.05em;
+}
+
+/* ---- primitives ---- */
+
+.btn-outline {
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 5px 14px;
+  line-height: 1.2;
+}
+
+.btn-outline:disabled {
+  border-color: var(--mu);
+}
+
+.btn-text {
+  color: var(--mu2);
+}
+
+.btn-text:hover:not(:disabled),
+.btn-text[aria-pressed="true"],
+.btn-text[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.topbar {
+  height: var(--bar-h);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.topbar .tb-left,
+.topbar .tb-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.topbar .tb-right {
+  margin-left: auto;
+  gap: 20px;
+}
+
+.topbar .name {
+  font-weight: 500;
+}
+
+.switcher {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.switcher .sw-items {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.switcher .sw-items button {
+  color: var(--mu);
+}
+
+.switcher .sw-items button[aria-selected="true"],
+.switcher .sw-items button:hover {
+  color: var(--ink);
+}
+
+.switcher .sw-right {
+  margin-left: auto;
+  display: flex;
+  gap: 20px;
+  color: var(--mu2);
+}
+
+.switcher.secondary {
+  gap: 22px;
+  font-size: var(--fs-small);
+}
+
+.switcher.secondary .sw-items {
+  gap: 22px;
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  font-size: var(--fs-small);
+  color: var(--mu2);
+  line-height: 1.5;
+}
+
+.caption .prov {
+  color: var(--mu);
+  white-space: nowrap;
+}
+
+.explain {
+  margin-top: 10px;
+  max-width: 72ch;
+  font-size: var(--fs-small);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+/* ---- parameter list ---- */
+
+.params .grp {
+  margin-bottom: 26px;
+}
+
+.params .grp h3 {
+  font-size: var(--fs-small);
+  color: var(--mu);
+  margin: 0 0 8px;
+}
+
+.params .kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  min-height: 27px;
+  padding-top: 4px;
+  gap: 12px;
+}
+
+.params .kv .k .katex {
+  margin-left: 5px;
+  color: var(--mu2);
+}
+
+.params .kv .v {
+  text-align: right;
+}
+
+.params .kv button.v {
+  border-bottom: 1px solid transparent;
+}
+
+.params .kv button.v:hover:not(:disabled) {
+  border-bottom-color: var(--rule);
+}
+
+.params .kv.staged {
+  margin: 0 -10px;
+  padding-left: 10px;
+  padding-right: 10px;
+  background: var(--shade);
+}
+
+.params .kv input {
+  width: 110px;
+  text-align: right;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  padding: 0 0 1px;
+  background: transparent;
+}
+
+.params .err {
+  font-size: var(--fs-small);
+  color: var(--mu2);
+  margin: 0 0 4px;
+}

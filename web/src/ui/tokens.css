@@ -1,0 +1,20 @@
+/* RF Plasma Lab design tokens. Spec: docs/superpowers/specs/2026-12-17-ui-redesign-design.md §5 */
+:root {
+  --ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --cm: KaTeX_Main, "Latin Modern Roman", "CMU Serif", serif;
+
+  --paper: #fff;
+  --ink: #111;
+  --mu2: #5c5c5c;
+  --mu: #8c8c8c;
+  --rule: #e8e8e8;
+  --shade: #f2f2f2;
+  --compare: #9a9a9a;
+
+  --fs: 13px;
+  --fs-small: 12px;
+  --bar-h: 56px;
+  --col-w: 288px;
+  --pad: 32px;
+  --narrow: 1000px;
+}
