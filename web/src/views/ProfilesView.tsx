@@ -3,7 +3,11 @@ import { Axes } from "../figure/Axes.tsx";
 import { Legend, type LegendItem } from "../figure/Legend.tsx";
 import { LineSeries } from "../figure/LineSeries.tsx";
 import { SPECIES } from "../figure/luts.ts";
+import { useEased } from "../figure/useEased.ts";
 import { useStableDomain } from "../figure/useStableDomain.ts";
+import { averageFrames } from "../sim/average.ts";
+import { useFrameBuffer } from "../sim/useFrameBuffer.ts";
+import { Button } from "../ui/Button.tsx";
 import { describeState } from "../lib/narration.ts";
 import { useLiveFrame } from "../sim/useLiveFrame.ts";
 import { Caption } from "../ui/Caption.tsx";
@@ -28,6 +32,9 @@ interface Series {
   b?: ArrayLike<number>;
 }
 
+/** Short-time mean window, as a fraction of the RF period. */
+const SHORT_WINDOW = 0.05;
+
 const gridMm = (n: number, gapMm: number) => Float64Array.from({ length: n }, (_, i) => (i * gapMm) / (n - 1));
 const toMm = (xm: number[]) => xm.map((v) => v * 1000);
 
@@ -40,9 +47,22 @@ function pick(q: Quantity, src: { ne: ArrayLike<number> | null; ni: ArrayLike<nu
 export function ProfilesView({ sim, config, explain, compare, provenance }: ViewProps) {
   const [q, setQ] = useState<Quantity>("density");
   const [mode, setMode] = useState<"instant" | "averaged">("instant");
-  const { frame, prev } = useLiveFrame(sim);
+  const [raw, setRaw] = useState(false);
+  const { frame, prev } = useLiveFrame(sim, 30);
+  const buffer = useFrameBuffer(sim, 64);
   const snap = sim.state.snapshot;
   const gapMm = config.gap_m * 1000;
+
+  // Short-time mean over the last SHORT_WINDOW of an RF period, ending at the newest frame.
+  const windowUs = (SHORT_WINDOW * 1e6) / config.frequency_hz;
+  const short = useMemo(
+    () => {
+      if (mode !== "instant" || raw || !frame) return null;
+      return averageFrames(buffer.current ?? [], windowUs);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode, raw, frame, windowUs],
+  );
 
   const series: Series | null = useMemo(() => {
     if (mode === "averaged") {
@@ -51,9 +71,11 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
       return s && { x: toMm(snap.x_m), ...s };
     }
     if (!frame || frame.nGrid < 2) return null;
-    const s = pick(q, { ne: frame.ne, ni: frame.ni, pot: frame.pot, ef: frame.efield });
+    const src = short && short.ne.length === frame.nGrid ? { ne: short.ne, ni: short.ni, pot: short.pot, ef: short.efield } : { ne: frame.ne, ni: frame.ni, pot: frame.pot, ef: frame.efield };
+    const s = pick(q, src);
     return s && { x: gridMm(frame.nGrid, gapMm), ...s };
-  }, [mode, snap, frame, q, gapMm]);
+  }, [mode, snap, frame, short, q, gapMm]);
+  const [easedA, easedB] = useEased([series?.a, series?.b]);
 
   const cmp: Series | null = useMemo(() => {
     const d = compare?.diagnostics;
@@ -100,13 +122,16 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
         ? { labelTex: "\\phi", unitTex: "\\mathrm{V}" }
         : { labelTex: "E_x", unitTex: "\\mathrm{V\\,m^{-1}}" };
 
+  const fracT = (us: number) => ((us * config.frequency_hz) / 1e6).toFixed(3);
   const what =
     q === "density" ? "Electron and ion densities" : q === "potential" ? "Electrostatic potential" : "Axial electric field";
   const when =
     mode === "averaged"
       ? `averaged over ${cycles.toFixed(cycles < 10 ? 1 : 0)} RF cycles`
       : frame
-        ? `at $t/T = ${frame.phase.toFixed(2)}$`
+        ? short && short.count > 1
+          ? `as a mean of ${short.count} frames over the last $${fracT(short.spanUs)}\\,T$ (window $${SHORT_WINDOW}\\,T$), ending at $t/T = ${frame.phase.toFixed(2)}$`
+          : `at $t/T = ${frame.phase.toFixed(2)}$`
         : "";
   const legend: LegendItem[] =
     q === "density"
@@ -133,6 +158,17 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
         active={q}
         onSelect={(id) => setQ(id as Quantity)}
         right={
+          <>
+          {mode === "instant" && (
+            <span className="sub-toggle" role="group" aria-label="Instantaneous display">
+              <Button aria-pressed={!raw} onClick={() => setRaw(false)} data-action="short-mean">
+                Mean {SHORT_WINDOW} T
+              </Button>
+              <Button aria-pressed={raw} onClick={() => setRaw(true)} data-action="raw">
+                Raw
+              </Button>
+            </span>
+          )}
           <AveragingControls
             mode={mode}
             onMode={setMode}
@@ -140,6 +176,7 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
             onStart={sim.startAveraging}
             onReset={sim.resetAveraging}
           />
+          </>
         }
       />
       {!empty && series && <Legend items={legend} />}
@@ -157,8 +194,8 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
               <>
                 {cmp && <LineSeries id="compare-a" sx={sx} sy={sy} x={cmp.x} y={cmp.a} color={SPECIES.compare} dash="dashed" width={1.3} />}
                 {cmp?.b && <LineSeries id="compare-b" sx={sx} sy={sy} x={cmp.x} y={cmp.b} color={SPECIES.compare} dash="dotted" width={1.3} />}
-                {series.b && <LineSeries id="b" sx={sx} sy={sy} x={series.x} y={series.b} color={SPECIES.ion} dash="dashed" width={1.4} />}
-                <LineSeries id="a" sx={sx} sy={sy} x={series.x} y={series.a} color={SPECIES.electron} />
+                {series.b && easedB && <LineSeries id="b" sx={sx} sy={sy} x={series.x} y={easedB} color={SPECIES.ion} dash="dashed" width={1.4} />}
+                <LineSeries id="a" sx={sx} sy={sy} x={series.x} y={easedA ?? series.a} color={SPECIES.electron} />
               </>
             )}
           </Axes>
@@ -166,7 +203,7 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
       </div>
       <Caption provenance={provenance}>
         <InlineTex
-          text={`${what}${when ? ` ${when}` : ""}.${shadeSheaths ? " Shaded: sheaths at this instant (Brinkmann criterion)." : ""}${
+          text={`${what}${when ? ` ${when}` : ""}.${shadeSheaths ? " Shaded: sheaths at the latest frame (Brinkmann criterion)." : ""}${
             cmp ? ` Grey: compared run.` : ""
           }`}
         />

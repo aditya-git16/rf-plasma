@@ -287,3 +287,12 @@
 .booktabs.compact {
   max-width: 560px;
 }
+
+/* A small two-way toggle inside the view switcher, separated from the controls after it */
+.sub-toggle {
+  display: inline-flex;
+  gap: 14px;
+  padding-right: 18px;
+  margin-right: 4px;
+  border-right: 1px solid var(--rule);
+}

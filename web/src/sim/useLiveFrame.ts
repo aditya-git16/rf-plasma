@@ -9,8 +9,9 @@ export function useLiveFrame(sim: Simulation, fps = 15): { frame: ParsedFrame | 
     prev: null,
   }));
   const pending = useRef<ParsedFrame | null>(null);
+  const { subscribeFrame } = sim;
   useEffect(() => {
-    const off = sim.subscribeFrame((f) => {
+    const off = subscribeFrame((f) => {
       pending.current = f;
     });
     const id = window.setInterval(() => {
@@ -23,6 +24,6 @@ export function useLiveFrame(sim: Simulation, fps = 15): { frame: ParsedFrame | 
       off();
       window.clearInterval(id);
     };
-  }, [sim, fps]);
+  }, [subscribeFrame, fps]);
   return pair;
 }
