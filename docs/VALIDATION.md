@@ -89,7 +89,7 @@ Rewritten for the redesigned interface (2026-12-17). It runs against the product
 3. Each of the eight views (including Reactor) draws a figure (SVG/canvas, or the heuristics table) with no empty-state sentence once data exists. Profiles, Convergence and Particles show a legend with at least two entries, and Energy shows one. Screenshots: `/tmp/rf-plasma-lab-validation/view-<id>.png`.
 4. Editing the voltage to 300 V stages "Apply and reset"; `pressure = -5` shows the inline error and is not staged.
    - 5a. Instantaneous profiles have the caption "mean of N frames … window 0.05 T"; Raw removes it.
-   - 5b. Phase space shows the Gaussian-kernel caption; the heatmap canvas is wider than 400 px (display resolution, not 160 bins); Bins removes the smoothing caption.
+   - 5b. Phase space shows the short-time-mean and Gaussian-kernel caption on a fixed velocity axis; the heatmap canvas is wider than 400 px (display resolution, not 160 bins); Raw removes the smoothing caption. The re-binning and averaging are unit-tested in `web/src/views/phase.test.ts`.
    - 5c. The top bar carries no case name; Presets opens the preset list from the parameter column.
 5. After averaging starts, the Averaged profiles draw, and the caption gives the window in RF cycles.
 6. Export results produces `export_format = rf-plasma-lab.results.v1`. Loading the file for comparison draws a `#9a9a9a` series.
@@ -98,7 +98,7 @@ Rewritten for the redesigned interface (2026-12-17). It runs against the product
 8. Theory renders the equation tag `(1.1)` and the evaluated $n_\mathrm{g} = 2.069 \times 10^{21}\ \mathrm{m^{-3}}$.
 9. A particle cap of 1200 halts the run with one sentence above the figure, and Run is disabled.
 10. At 800×900 there is no horizontal scroll and the parameter column is collapsed (`narrow.png`). The Reactor view also fits (`narrow-reactor.png`).
-11. The Reactor view draws a non-blank WebGL canvas in 3D and in 2D (`reactor-3d.png`, `reactor-2d.png`). It has the electrode, bulk plasma and sheath labels and a legend of at least four entries, and its caption states the 1D caveat.
+11. The Reactor view draws a non-blank WebGL canvas in 3D and in 2D (`reactor-3d.png`, `reactor-2d.png`). It has the electrode, bulk plasma and sheath labels and a legend of at least three entries, and its caption states the 1D caveat.
 
 The engine was not modified by the redesign (no diff under `engine/`, the worker or `types/sim.ts` since the pre-redesign baseline). On 2026-12-17, `cargo test --release` passed 11/11, and `wasm_parity.mjs` reproduced $N_e = 2907$, $N_i = 5896$ after 5 cycles (seed 20210917), identical to the baseline above. After the 2026-12-18 colour, averaging and Reactor changes, `engine/`, the worker and `types/sim.ts` are still unchanged. On 2026-12-18, `cargo test --release` again passed 11/11, and `wasm_parity.mjs` again gave $N_e = 2907$, $N_i = 5896$.
 
@@ -113,7 +113,7 @@ The short-time mean on Profiles is a presentation average only. It is the arithm
 | 150 | bulk, 8–17 mm | 16 µm | 42 µm | 0.22 km/s |
 | 150 | within 4 mm of an electrode | 352 µm | 782 µm | 4.27 km/s |
 
-The bulk speed agrees with the thermal value $\sqrt{kT_\mathrm{g}/M} = 0.27$ km/s at 350 K. The bulk displacement agrees with $0.27\ \mathrm{km\,s^{-1}} \times 73.7\ \mathrm{ns} = 20$ µm. Ions are therefore not stuck: they move about $10^{-3}$ of the gap per period in the bulk, which is below one screen pixel, and they are accelerated only in the sheaths. The Reactor view draws each sampled ion's $v_x \cdot 10\,T$ so that this motion is visible. It cannot reduce ion noise, because ions move far less than one cell in a period, so their noise is frozen particle noise; the multi-cycle Averaged mode or a larger $N$ is the remedy.
+The bulk speed agrees with the thermal value $\sqrt{kT_\mathrm{g}/M} = 0.27$ km/s at 350 K. The bulk displacement agrees with $0.27\ \mathrm{km\,s^{-1}} \times 73.7\ \mathrm{ns} = 20$ µm. Ions are therefore not stuck: they move about $10^{-3}$ of the gap per period in the bulk, which is below one screen pixel, and they are accelerated only in the sheaths. The Reactor view states this in its caption. It cannot reduce ion noise, because ions move far less than one cell in a period, so their noise is frozen particle noise; the multi-cycle Averaged mode or a larger $N$ is the remedy.
 
 ---
 

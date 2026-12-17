@@ -130,11 +130,11 @@ try {
     await page.click('[data-action="short-mean"]');
   });
 
-  await check("5b", "phase space: smoothed density by default with the kernel stated; Bins shows raw counts", async () => {
+  await check("5b", "phase space: short-time mean on a fixed axis, smoothed, by default; Raw shows the latest histogram", async () => {
     await page.click('.switcher:not(.secondary) [data-view="phase"]');
     await page.waitForTimeout(1200);
     const sm = await page.locator(".caption").first().innerText();
-    assert(/Gaussian kernel/.test(sm) && /conserves the total count/.test(sm), `caption: ${sm}`);
+    assert(/Gaussian kernel/.test(sm) && /fixed velocity axis/.test(sm), `caption: ${sm}`);
     // The canvas is rendered at display resolution, not at the 160 x 96 bin size.
     const w = await page.locator("canvas.fig-heat").evaluate((c) => c.width);
     assert(w > 400, `heatmap canvas only ${w} px wide`);
@@ -248,7 +248,7 @@ try {
     for (const want of ["powered electrode", "grounded electrode", "bulk plasma", "sheath"]) {
       assert(labels.includes(want), `label "${want}" missing; have ${labels.join(", ")}`);
     }
-    assert((await page.locator("ul.legend [data-legend]").count()) >= 4, "reactor legend incomplete");
+    assert((await page.locator("ul.legend [data-legend]").count()) >= 3, "reactor legend incomplete");
     const cap = await page.locator(".caption").first().innerText();
     assert(/one-dimensional/.test(cap) && /not light emission/.test(cap), `caption: ${cap}`);
   });

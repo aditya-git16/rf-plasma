@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ColorBarStrip } from "./ColorBarStrip.tsx";
-import { createReactorScene, ION_LINE_PERIODS, type ReactorMode, type ReactorScene, type SceneLabel } from "./scene.ts";
+import { createReactorScene, type ReactorMode, type ReactorScene, type SceneLabel } from "./scene.ts";
 import { Legend } from "../../figure/Legend.tsx";
 import { SPECIES } from "../../figure/luts.ts";
+import { gaussianSmooth } from "../../figure/resample.ts";
+import { averageFrames } from "../../sim/average.ts";
+import { useFrameBuffer } from "../../sim/useFrameBuffer.ts";
 import { useLiveFrame } from "../../sim/useLiveFrame.ts";
 import { Caption } from "../../ui/Caption.tsx";
 import { texNumber } from "../../ui/format.ts";
@@ -32,12 +35,15 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
   const [labels, setLabels] = useState<SceneLabel[]>([]);
   const [neMax, setNeMax] = useState(0);
   const { frame } = useLiveFrame(sim, 30);
+  const buffer = useFrameBuffer(sim);
+  /** n_e is shown as the mean over the last 0.05 T of frames, as on Profiles; particles and sheath edges are instantaneous. */
+  const windowUs = (0.05 * 1e6) / config.frequency_hz;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const box = boxRef.current;
     if (!canvas || !box) return;
-    const s = createReactorScene(canvas, gapMm, 1 / config.frequency_hz);
+    const s = createReactorScene(canvas, gapMm);
     if (!s) {
       setFailed(true);
       return;
@@ -53,15 +59,17 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
       s.dispose();
       sceneRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gapMm, config.frequency_hz]);
+  }, [gapMm]);
 
   useEffect(() => sceneRef.current?.setMode(mode), [mode]);
 
   useEffect(() => {
     const s = sceneRef.current;
     if (!s || !frame || frame.nGrid < 2) return;
-    const r = s.update({ ne: frame.ne, spMm: frame.spMm, sgMm: frame.sgMm, electrons: frame.electrons, ions: frame.ions, kE: frame.kE, kI: frame.kI });
+    const mean = averageFrames(buffer.current ?? [], windowUs);
+    const raw = mean && mean.ne.length === frame.ne.length ? mean.ne : frame.ne;
+    const ne = gaussianSmooth(raw, raw.length, 1, 2); // σ = 2 grid cells, display only
+    const r = s.update({ ne, spMm: frame.spMm, sgMm: frame.sgMm, electrons: frame.electrons, ions: frame.ions, kE: frame.kE, kI: frame.kI });
     setNeMax(r.neMax);
   }, [frame]);
 
@@ -91,7 +99,6 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
             items={[
               { tex: "\\mathrm{e^-}", word: "electrons (sample)", color: SPECIES.electron, marker: true },
               { tex: "\\mathrm{Ar^+}", word: "ions (sample)", color: SPECIES.ion, marker: true },
-              { tex: `v_x \\cdot ${ION_LINE_PERIODS}T`, word: "ion path at its current speed", color: SPECIES.ion },
               { tex: "s", word: "sheath (Brinkmann edge)", color: "#111", dash: "dashed" },
             ]}
           />
@@ -119,7 +126,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
       </div>
       <Caption provenance={provenance}>
         <InlineTex
-          text={`What is computed: everything along $x$, the gap direction. That includes the electron density $n_\\mathrm{e}(x)$ (colour), the sheath width from the Brinkmann criterion (shaded slabs, dashed edges) and each sampled particle's $x$ and $v_x$. Each ion line shows how far that ion would travel in $${ION_LINE_PERIODS}$ RF periods at its current $v_x$. Ions are about $7\\times10^4$ times heavier than electrons and respond only to the cycle-averaged field, so bulk ions move about $20\\,\\mu\\mathrm{m}$ per period and only sheath ions move visibly. What is not computed: the model is one-dimensional, with infinite electrodes. The disc radius (drawn as $2L$) and the particles' positions across the disc are for illustration only. Colour shows density, not light emission.`}
+          text={`What is computed: everything along $x$, the gap direction. That includes the electron density $n_\\mathrm{e}(x)$ (colour), the sheath width from the Brinkmann criterion (shaded slabs, dashed edges) and each sampled particle's $x$. Ions are about $7\\times10^4$ times heavier than electrons and respond only to the cycle-averaged field. In the bulk they move about $20\\,\\mu\\mathrm{m}$ per RF period, under a pixel here, so they look still; only ions in the sheaths move noticeably. What is not computed: the model is one-dimensional, with infinite electrodes. The disc radius (drawn as $2L$) and the particles' positions across the disc are for illustration only. Colour shows density, not light emission; it is the mean over the last $0.05\\,T$ of frames, smoothed over $\\sigma = 2$ grid cells, while particles and sheath edges are instantaneous.`}
         />
       </Caption>
     </div>

@@ -4,8 +4,8 @@ import { SPECIES, VIRIDIS_LUT } from "../../figure/luts.ts";
 
 /**
  * Illustrative 3D scene of the simulated discharge. The model is 1D (plane-parallel, infinite
- * electrodes): every quantity drawn along x — n_e(x), the Brinkmann sheath widths, particle x and
- * v_x — is simulation output; the disc radius and the particles' y, z placement are not.
+ * electrodes): every quantity drawn along x — n_e(x), the Brinkmann sheath widths, particle x —
+ * is simulation output; the disc radius and the particles' y, z placement are not.
  * Scene units are millimetres; the gap runs along +x from the powered electrode at x = 0.
  */
 
@@ -48,8 +48,6 @@ const TEX_N = 256;
 const SLICES = 120;
 /** Half-height of the 2D cross-section band, in units of the gap L. */
 const BAND = 0.8;
-/** Ion line length is the distance covered at the current v_x in this many RF periods. */
-export const ION_LINE_PERIODS = 10;
 
 /** Deterministic disc position from the particle's lane value, so a particle keeps its place across frames. */
 function discPosition(lane: number, R: number): [number, number] {
@@ -64,7 +62,7 @@ function viridis(t: number): [number, number, number] {
   return [VIRIDIS_LUT[k], VIRIDIS_LUT[k + 1], VIRIDIS_LUT[k + 2]];
 }
 
-export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number, rfPeriodS: number): ReactorScene | null {
+export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number): ReactorScene | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -177,7 +175,7 @@ export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number, rfP
   ringG.computeLineDistances();
   scene.add(ringP, ringG);
 
-  // Particles: electrons as points; ions as points with a line of length v_x · N·T.
+  // Particles: sampled electrons and ions as points at their computed x.
   const mkPoints = (color: string, size: number) => {
     const g = track(new THREE.BufferGeometry());
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_POINTS * 3), 3));
@@ -188,15 +186,6 @@ export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number, rfP
   };
   const ePts = mkPoints(SPECIES.electron, 2.4);
   const iPts = mkPoints(SPECIES.ion, 2.6);
-  const iLineGeo = track(new THREE.BufferGeometry());
-  iLineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_POINTS * 6), 3));
-  iLineGeo.setDrawRange(0, 0);
-  const iLines = new THREE.LineSegments(
-    iLineGeo,
-    track(new THREE.LineBasicMaterial({ color: new THREE.Color(SPECIES.ion), transparent: true, opacity: 0.6 })),
-  );
-  scene.add(iLines);
-  const mmPerKms = rfPeriodS * ION_LINE_PERIODS * 1e6; // v[km/s] · τ[s] → mm
 
   // Cameras.
   const persp = new THREE.PerspectiveCamera(35, 1, 0.5, 40 * L);
@@ -260,17 +249,7 @@ export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number, rfP
       return cnt;
     };
     put(ePts, d.electrons, d.kE);
-    const nI = put(iPts, d.ions, d.kI);
-    const src = (iPts.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
-    const la = iLineGeo.getAttribute("position") as THREE.BufferAttribute;
-    const dst = la.array as Float32Array;
-    for (let i = 0; i < nI; i++) {
-      const x0 = src[3 * i];
-      const x1 = Math.max(0, Math.min(L, x0 + d.ions[4 * i + 1] * mmPerKms));
-      dst.set([x0, src[3 * i + 1], src[3 * i + 2], x1, src[3 * i + 1], src[3 * i + 2]], 6 * i);
-    }
-    la.needsUpdate = true;
-    iLineGeo.setDrawRange(0, 2 * nI);
+    put(iPts, d.ions, d.kI);
   };
 
   const setSheath = (slab: THREE.Mesh, ring: THREE.Line, w: number, fromRight: boolean) => {

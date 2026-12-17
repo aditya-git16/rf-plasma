@@ -8,12 +8,12 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
 - **Browser workbench (`web/`):** a minimal, paper-style interface with one figure at a time, typeset in Computer Modern (KaTeX). It has eight views:
   - axial profiles ($n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$), with Brinkmann sheaths. "Instantaneous" shows a labelled mean over the last $0.05\,T$ of streamed frames by default (Raw shows a single frame), and "Averaged" shows the multi-cycle average;
   - space–time $(x, t/T)$ maps of $n_\mathrm{e}$, $\phi$, $S_\mathrm{iz}$ and $\bar\varepsilon_\mathrm{e}$;
-  - full-population $(x, v_x)$ phase space, by default as a Gaussian-kernel density estimate ($\sigma = 1.5$ bins, total count conserved); "Bins" shows the raw histogram;
+  - full-population $(x, v_x)$ phase space on a steady velocity axis. By default it shows the mean of the histograms from the last $0.1\,T$, smoothed with a Gaussian kernel ($\sigma = 2$ bins; counts conserved), and "Raw" shows the latest histogram alone;
   - EEPF/EEDF and electrode IFEDs;
   - per-cycle convergence;
   - sampled particles;
   - a table of the numerical heuristics;
-  - Reactor 2D/3D: a three.js illustration showing the electrodes and circuit, a volume coloured by $n_\mathrm{e}(x)$, sheath slabs from the Brinkmann widths, sampled electrons, and sampled ions with a line of length $v_x \cdot 10\,T$. The 2D mode is a cross-section band of the same data. Everything drawn along $x$ is simulation output. The disc radius and the positions across the disc are illustrative: the model is 1D, and this is not a 2D/3D simulation. three.js loads only when this view opens.
+  - Reactor 2D/3D: a three.js illustration showing the electrodes and circuit, a volume coloured by $n_\mathrm{e}(x)$, sheath slabs from the Brinkmann widths, and sampled electrons and ions. The 2D mode is a cross-section band of the same data. Everything drawn along $x$ is simulation output. The disc radius and the positions across the disc are illustrative: the model is 1D, and this is not a 2D/3D simulation. three.js loads only when this view opens.
 
   Heatmaps are rendered at the display's pixel resolution. Presets open from the parameter column.
 
