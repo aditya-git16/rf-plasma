@@ -27,6 +27,8 @@ export function parseResultsImport(text: string): { ok: true; run: SavedRunExpor
   if (typeof d.diagnostics !== "object" || d.diagnostics === null) {
     return { ok: false, message: "The export has no diagnostics block." };
   }
+  const shape = diagnosticsShapeError(d.diagnostics);
+  if (shape) return { ok: false, message: shape };
   return {
     ok: true,
     run: {
@@ -37,6 +39,42 @@ export function parseResultsImport(text: string): { ok: true; run: SavedRunExpor
       diagnostics: d.diagnostics,
     },
   };
+}
+
+const isNumArray = (v: unknown): v is number[] => Array.isArray(v) && v.every((x) => typeof x === "number" || x === null);
+
+/**
+ * The comparison overlay reads profiles and distributions straight from the file, so check the
+ * parts the views draw before accepting it; returns a sentence describing the first problem, or null.
+ */
+function diagnosticsShapeError(d: object): string | null {
+  const g = d as Record<string, unknown>;
+  if (!isNumArray(g.x_m)) return "The export has no grid (x_m).";
+  const n = g.x_m.length;
+  for (const k of ["ne_inst_m3", "ni_inst_m3", "pot_inst_v", "efield_inst_v_m"]) {
+    if (!isNumArray(g[k]) || g[k].length !== n) return `The profile ${k} is missing or does not match the grid.`;
+  }
+  for (const k of ["ne_avg_m3", "ni_avg_m3", "pot_avg_v", "efield_avg_v_m"]) {
+    if (g[k] !== null && g[k] !== undefined && (!isNumArray(g[k]) || g[k].length !== n)) {
+      return `The averaged profile ${k} does not match the grid.`;
+    }
+  }
+  const e = g.electron_energy as Record<string, unknown> | undefined;
+  if (!e || !isNumArray(e.energy_ev) || !isNumArray(e.eepf) || !isNumArray(e.eedf) || typeof e.sample_count !== "number") {
+    return "The export has no electron energy distribution.";
+  }
+  const i = g.ion_impact as Record<string, unknown> | undefined;
+  if (
+    !i ||
+    !isNumArray(i.energy_ev) ||
+    !isNumArray(i.powered_ifed) ||
+    !isNumArray(i.grounded_ifed) ||
+    typeof i.powered_count !== "number" ||
+    typeof i.grounded_count !== "number"
+  ) {
+    return "The export has no ion energy distributions.";
+  }
+  return null;
 }
 
 /** Browser download of a JSON document. */

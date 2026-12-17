@@ -179,8 +179,14 @@ try {
     await page.click("button:text-is('All settings')");
     await editParam(page, "max_particles", "1200");
     await page.click('[data-action="apply"]');
-    // Apply and reset stops the run; start it again once the reset has landed.
-    await page.waitForFunction(() => document.querySelector('[data-action="run"]')?.textContent === "Run", null, { timeout: 5000 });
+    // Apply and reset stops the run; start it again once the reset has landed (step 0, not running).
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-step]")?.getAttribute("data-step") === "0" &&
+        document.querySelector('[data-action="run"]')?.textContent === "Run",
+      null,
+      { timeout: 8000 },
+    );
     await page.click('[data-action="run"]');
     await page.waitForSelector("[data-notice]", { timeout: 20000 });
     assert(await page.locator('[data-action="run"]').isDisabled(), "Run is still enabled after halt");
