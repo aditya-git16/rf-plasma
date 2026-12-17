@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DiagnosticsSnapshot, SimulationConfig } from "../types/sim.ts";
 import { parseFrameBuffer, type ParsedFrame } from "../lib/narration.ts";
 import type { SimulationClient } from "./client.ts";
+import { createResetGate } from "./resetGate.ts";
 
 export type SpeedChoice = "max" | "1s" | "3s" | "10s";
 
@@ -47,10 +48,12 @@ export function useSimulation(client: SimulationClient, initial: SimulationConfi
   const frameCount = useRef(0);
   const speedRef = useRef<SpeedChoice>("3s");
   const configRef = useRef<SimulationConfig>(initial);
+  const gate = useRef(createResetGate());
 
   useEffect(() => {
     let frameFlush = 0;
     const off = client.onEvent((msg) => {
+      if (!gate.current.accept(msg)) return;
       switch (msg.type) {
         case "ready":
           setState((s) => ({ ...s, error: null }));
@@ -130,6 +133,7 @@ export function useSimulation(client: SimulationClient, initial: SimulationConfi
         configRef.current = c;
         latest.current = null;
         frameCount.current = 0;
+        gate.current.begin();
         setState((s) => ({
           ...EMPTY,
           speed: s.speed,

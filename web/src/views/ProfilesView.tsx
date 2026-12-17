@@ -75,7 +75,7 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
     const s = pick(q, src);
     return s && { x: gridMm(frame.nGrid, gapMm), ...s };
   }, [mode, snap, frame, short, q, gapMm]);
-  const [easedA, easedB] = useEased([series?.a, series?.b]);
+  const [easedA, easedB] = useEased([series?.a, series?.b], `${q}:${mode}:${raw}`);
 
   const cmp: Series | null = useMemo(() => {
     const d = compare?.diagnostics;

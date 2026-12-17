@@ -5,14 +5,17 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
 ## Features
 - **Shared Rust Core (`engine/`):** Compiles to both native CLI (`rf-plasma-cli`) and WebAssembly (`wasm32-unknown-unknown`) running inside a Web Worker.
 - **Preserved eduPIC 1.0 Physics:** 1D3V electrostatic Poisson (Thomas tridiagonal), linear CIC charge weighting, leapfrog mover with ion subcycling, direct-probability MCC for $e^-\text{--Ar}$ (elastic, excitation, ionization with Opal/Donkó energy sharing) and $\text{Ar}^+\text{--Ar}$ (isotropic + backward charge exchange).
-- **Browser workbench (`web/`):** a minimal, paper-style interface with one figure at a time, typeset in Computer Modern (KaTeX). It has seven views:
-  - axial profiles ($n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$), instantaneous or averaged, with Brinkmann sheaths;
+- **Browser workbench (`web/`):** a minimal, paper-style interface with one figure at a time, typeset in Computer Modern (KaTeX). It has eight views:
+  - axial profiles ($n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$), with Brinkmann sheaths. "Instantaneous" shows a labelled mean over the last $0.05\,T$ of streamed frames by default (Raw shows a single frame), and "Averaged" shows the multi-cycle average;
   - space–time $(x, t/T)$ maps of $n_\mathrm{e}$, $\phi$, $S_\mathrm{iz}$ and $\bar\varepsilon_\mathrm{e}$;
   - full-population $(x, v_x)$ phase space;
   - EEPF/EEDF and electrode IFEDs;
   - per-cycle convergence;
   - sampled particles;
-  - a table of the numerical heuristics.
+  - a table of the numerical heuristics;
+  - Reactor 2D/3D: a three.js illustration of the electrodes, RF source, $n_\mathrm{e}(x)$, sheath edges and sampled particles. The model is 1D; this scene only extrudes the 1D solution across finite discs and is not a 2D/3D simulation. three.js loads only when this view opens.
+
+  Species colours are electrons `#0072B2` and ions `#D55E00` (Okabe–Ito). Maps use viridis for $n_\mathrm{e}$, $S_\mathrm{iz}$ and $\bar\varepsilon$, inferno for phase space, and a blue–white–red scale centred on zero for $\phi$. Every line plot has a legend.
 
   It also offers parameter editing with validation and staging, an optional Explain narration, a run comparison overlay, results/configuration/checkpoint export, and a Theory page.
 - **Theory (`docs/theory/`):** model, PIC cycle, collisions, cross sections, diagnostics, validity limits and references, written once as Markdown + LaTeX. The files are readable on GitHub and rendered in the app with values evaluated for the active case.

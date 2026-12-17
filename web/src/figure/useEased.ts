@@ -4,17 +4,20 @@ const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.(
 
 /**
  * Presentational easing: the returned arrays move linearly from what is on screen to `target`
- * over `ms`. When the length changes, or motion is reduced, the target is shown at once.
+ * over `ms`. When the length or `resetKey` changes, or motion is reduced, the target is shown at once.
  * Readouts and captions must use the target, never these values.
  */
-export function useEased(target: (ArrayLike<number> | undefined)[], ms = 120): (ArrayLike<number> | undefined)[] {
+export function useEased(target: (ArrayLike<number> | undefined)[], resetKey: string, ms = 120): (ArrayLike<number> | undefined)[] {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   const cur = useRef(target);
+  const key = useRef(resetKey);
   useEffect(() => {
     const prev = cur.current;
     const same = target.length === prev.length && target.every((t, k) => !t || !prev[k] || t.length === prev[k]!.length);
-    if (!same || reduceMotion() || ms <= 0) {
+    const keyChanged = key.current !== resetKey;
+    key.current = resetKey;
+    if (!same || keyChanged || reduceMotion() || ms <= 0) {
       cur.current = target;
       setShown(target);
       return;

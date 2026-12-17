@@ -10,7 +10,7 @@ const WEB_DIR = path.resolve(import.meta.dirname, "..", "web");
 const OUT_DIR = "/tmp/rf-plasma-lab-validation";
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const URL = "http://localhost:4173/";
-const VIEWS = ["profiles", "spacetime", "phase", "energy", "convergence", "particles", "numerics"];
+const VIEWS = ["profiles", "spacetime", "phase", "energy", "convergence", "particles", "numerics", "reactor"];
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 let failed = 0;
@@ -98,6 +98,10 @@ try {
       const drawn = id === "numerics" ? await page.locator("table.booktabs").count() : await page.locator(".figure-area svg, .figure-area canvas").count();
       await page.screenshot({ path: `${OUT_DIR}/view-${id}.png` });
       assert(drawn > 0 && empty === 0, `view ${id}: drawn=${drawn}, empty=${empty}`);
+      if (["profiles", "energy", "convergence", "particles"].includes(id)) {
+        const want = id === "energy" ? 1 : 2; // energy shows one distribution unless a run is compared
+        assert((await page.locator("ul.legend [data-legend]").count()) >= want, `view ${id}: legend missing`);
+      }
     }
   });
 
@@ -111,6 +115,19 @@ try {
     assert((await page.locator('[data-param="pressure_pa"].staged').count()) === 0, "invalid pressure was staged");
     await page.locator('[data-param="pressure_pa"] input').press("Escape");
     await page.click("text=Discard");
+  });
+
+  await check("5a", "instantaneous profiles are a labelled short-time mean; Raw shows one frame", async () => {
+    await page.click('.switcher:not(.secondary) [data-view="profiles"]');
+    await page.click("button:text-is('Instantaneous')");
+    await page.waitForTimeout(800);
+    const mean = await page.locator(".caption").first().innerText();
+    assert(/mean of \d+ frames/.test(mean) && /window/.test(mean), `caption: ${mean}`);
+    await page.click('[data-action="raw"]');
+    await page.waitForTimeout(500);
+    const raw = await page.locator(".caption").first().innerText();
+    assert(!/mean of/.test(raw), `raw caption still says mean: ${raw}`);
+    await page.click('[data-action="short-mean"]');
   });
 
   await check(5, "averaging: Averaged toggle shows averaged data with the window in cycles", async () => {
@@ -193,6 +210,22 @@ try {
     await page.screenshot({ path: `${OUT_DIR}/halted.png` });
   });
 
+  await check(11, "Reactor view renders in 3D and as a 2D cross-section, with the 1D caveat", async () => {
+    await page.click('.switcher:not(.secondary) [data-view="reactor"]');
+    await page.waitForSelector('.reactor-canvas[data-mode="3d"]', { timeout: 5000 });
+    await page.waitForTimeout(1200);
+    const shot3 = await page.locator(".reactor-area").screenshot({ path: `${OUT_DIR}/reactor-3d.png` });
+    await page.click('[data-reactor="2d"]');
+    await page.waitForSelector('.reactor-canvas[data-mode="2d"]');
+    await page.waitForTimeout(600);
+    const shot2 = await page.locator(".reactor-area").screenshot({ path: `${OUT_DIR}/reactor-2d.png` });
+    // A blank white canvas compresses to a few kB; a drawn scene does not.
+    assert(shot3.length > 20000 && shot2.length > 20000, `canvas looks blank: 3d ${shot3.length} B, 2d ${shot2.length} B`);
+    assert((await page.locator(".reactor-label").count()) === 3, "electrode/source labels missing");
+    const cap = await page.locator(".caption").first().innerText();
+    assert(/one-dimensional/.test(cap) && /not light emission/.test(cap), `caption: ${cap}`);
+  });
+
   await check(10, "800 px: no horizontal scroll, parameter column collapsed", async () => {
     const p3 = await ctx.newPage();
     await p3.setViewportSize({ width: 800, height: 900 });
@@ -202,6 +235,11 @@ try {
     assert(over <= 0, `horizontal overflow ${over}px`);
     assert((await p3.locator('.params-toggle[aria-expanded="false"]').isVisible()) === true, "parameter toggle not shown collapsed");
     await p3.screenshot({ path: `${OUT_DIR}/narrow.png` });
+    await p3.click('.switcher:not(.secondary) [data-view="reactor"]');
+    await p3.waitForSelector(".reactor-canvas", { timeout: 5000 });
+    const over2 = await p3.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert(over2 <= 0, `reactor view: horizontal overflow ${over2}px`);
+    await p3.screenshot({ path: `${OUT_DIR}/narrow-reactor.png` });
     await p3.close();
   });
 

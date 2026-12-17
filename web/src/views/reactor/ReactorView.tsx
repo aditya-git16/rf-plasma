@@ -24,6 +24,8 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
   const sceneRef = useRef<ReactorScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<ReactorMode>("3d");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const [labels, setLabels] = useState<{ id: string; x: number; y: number; visible: boolean }[]>([]);
   const [neMax, setNeMax] = useState(0);
   const { frame } = useLiveFrame(sim, 30);
@@ -42,6 +44,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
     const ro = new ResizeObserver(() => s.resize(box.clientWidth, box.clientHeight));
     ro.observe(box);
     s.resize(box.clientWidth, box.clientHeight);
+    s.setMode(modeRef.current);
     return () => {
       ro.disconnect();
       s.dispose();

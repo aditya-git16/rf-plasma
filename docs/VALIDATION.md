@@ -82,21 +82,25 @@ Tiny `~1e-10` differences arise from platform `libm` transcendental rounding (`s
 ---
 
 ## Browser End-to-End Verification (`validation/browser_verify.mjs`)
-Rewritten for the redesigned interface (2026-12-17). It runs against the production `vite preview` bundle in headless Google Chrome at 1440×900 and passes only if there are no `console.error` or `pageerror` events. Last run: all 11 checks `ok`.
+Rewritten for the redesigned interface (2026-12-17). It runs against the production `vite preview` bundle in headless Google Chrome at 1440×900 and passes only if there are no `console.error` or `pageerror` events. Extended on 2026-12-18 for colour, legends, short-time averaging and the Reactor view. Last runs (2026-12-18): all 13 checks `ok` in 7 consecutive runs. Before that, check 9 had failed 2 times in 7. The cause was a UI race: after Apply, messages the old run had already posted could flip Run back to Pause. `web/src/sim/resetGate.ts` now drops them, and `resetGate.test.ts` tests it.
 
 1. The page loads; parameter values are typeset with KaTeX (more than 10 `.katex` nodes in the parameter column).
 2. Run at Max reaches cycle 2 within 20 s; while paused, Step advances `step_total`.
-3. Each of the seven views draws a figure (SVG/canvas, or the heuristics table) with no empty-state sentence once data exists. Screenshots: `/tmp/rf-plasma-lab-validation/view-<id>.png`.
+3. Each of the eight views (including Reactor) draws a figure (SVG/canvas, or the heuristics table) with no empty-state sentence once data exists. Profiles, Convergence and Particles show a legend with at least two entries, and Energy shows one. Screenshots: `/tmp/rf-plasma-lab-validation/view-<id>.png`.
 4. Editing the voltage to 300 V stages "Apply and reset"; `pressure = -5` shows the inline error and is not staged.
+   - 5a. Instantaneous profiles have the caption "mean of N frames … window 0.05 T"; Raw removes it.
 5. After averaging starts, the Averaged profiles draw, and the caption gives the window in RF cycles.
 6. Export results produces `export_format = rf-plasma-lab.results.v1`. Loading the file for comparison draws a `#9a9a9a` series.
    - 6b. A saved checkpoint restores the run at exactly the saved `step_total` after a reset.
 7. Explain adds the narration; `?explain=1` starts with it on.
 8. Theory renders the equation tag `(1.1)` and the evaluated $n_\mathrm{g} = 2.069 \times 10^{21}\ \mathrm{m^{-3}}$.
 9. A particle cap of 1200 halts the run with one sentence above the figure, and Run is disabled.
-10. At 800×900 there is no horizontal scroll and the parameter column is collapsed (`narrow.png`).
+10. At 800×900 there is no horizontal scroll and the parameter column is collapsed (`narrow.png`). The Reactor view also fits (`narrow-reactor.png`).
+11. The Reactor view draws a non-blank WebGL canvas in 3D and in 2D (`reactor-3d.png`, `reactor-2d.png`). It shows three labels, and its caption states the 1D caveat.
 
-The engine was not modified by the redesign (no diff under `engine/`, the worker or `types/sim.ts` since the pre-redesign baseline). On 2026-12-17, `cargo test --release` passed 11/11, and `wasm_parity.mjs` reproduced $N_e = 2907$, $N_i = 5896$ after 5 cycles (seed 20210917), identical to the baseline above.
+The engine was not modified by the redesign (no diff under `engine/`, the worker or `types/sim.ts` since the pre-redesign baseline). On 2026-12-17, `cargo test --release` passed 11/11, and `wasm_parity.mjs` reproduced $N_e = 2907$, $N_i = 5896$ after 5 cycles (seed 20210917), identical to the baseline above. After the 2026-12-18 colour, averaging and Reactor changes, `engine/`, the worker and `types/sim.ts` are still unchanged. On 2026-12-18, `cargo test --release` again passed 11/11, and `wasm_parity.mjs` again gave $N_e = 2907$, $N_i = 5896$.
+
+The short-time mean on Profiles is a presentation average only. It is the arithmetic mean of the grid fields over streamed frames within $0.05\,T$ of the newest frame, and it is unit-tested in `web/src/sim/average.test.ts`. It reduces electron sampling noise. It cannot reduce ion noise, because ions move far less than one cell in a period, so their noise is frozen particle noise; the multi-cycle Averaged mode or a larger $N$ is the remedy.
 
 ---
 
