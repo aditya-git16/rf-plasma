@@ -2,6 +2,8 @@
 
 An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Carlo Collision (PIC/MCC) simulator for planar, sinusoidally driven capacitively coupled argon plasmas, adapted from [eduPIC 1.0](https://github.com/donkozoltan/eduPIC/) under GNU GPLv3.
 
+**Live app:** https://aditya-git16.github.io/rf-plasma/ (built and deployed from `main` by `.github/workflows/pages.yml`).
+
 ## Features
 - **Shared Rust Core (`engine/`):** Compiles to both native CLI (`rf-plasma-cli`) and WebAssembly (`wasm32-unknown-unknown`) running inside a Web Worker.
 - **Preserved eduPIC 1.0 Physics:** 1D3V electrostatic Poisson (Thomas tridiagonal), linear CIC charge weighting, leapfrog mover with ion subcycling, direct-probability MCC for $e^-\text{--Ar}$ (elastic, excitation, ionization with Opal/Donkó energy sharing) and $\text{Ar}^+\text{--Ar}$ (isotropic + backward charge exchange).
