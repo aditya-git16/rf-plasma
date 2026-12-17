@@ -12,6 +12,8 @@ import { TopBar } from "../ui/TopBar.tsx";
 import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
 import { VIEWS } from "../views/registry.tsx";
 import type { ViewId } from "../views/meta.ts";
+import { DataMenu } from "./DataMenu.tsx";
+import { downloadJson } from "./exports.ts";
 import { PresetMenu } from "./PresetMenu.tsx";
 import { StatusLine } from "./StatusLine.tsx";
 import { useExplain } from "./useExplain.ts";
@@ -47,7 +49,8 @@ function Lab({ client }: { client: SimulationClient }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
   const [explain, toggleExplain] = useExplain();
-  const [compare] = useState<SavedRunExport | null>(null);
+  const [compare, setCompare] = useState<SavedRunExport | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const config = state.snapshot?.config ?? applied;
   const def = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
@@ -70,6 +73,13 @@ function Lab({ client }: { client: SimulationClient }) {
   };
 
   const provenance = `seed ${config.seed} · engine ${SOLVER.engineVersion}`;
+
+  // A checkpoint arrives asynchronously from the worker; hand it to the browser as a download.
+  useEffect(() => {
+    if (!state.checkpoint) return;
+    downloadJson(`rf-plasma-checkpoint-c${state.snapshot?.cycle ?? 0}.json`, state.checkpoint);
+    sim.clearCheckpoint();
+  }, [state.checkpoint, state.snapshot?.cycle, sim]);
 
   return (
     <div className="wb">
@@ -145,10 +155,33 @@ function Lab({ client }: { client: SimulationClient }) {
           </div>
         </aside>
         <main className="main">
-          <ViewSwitcher label="Views" items={VIEWS} active={view} onSelect={(id) => setView(id as ViewId)} />
-          {state.error && (
+          <ViewSwitcher
+            label="Views"
+            items={VIEWS}
+            active={view}
+            onSelect={(id) => setView(id as ViewId)}
+            right={
+              <DataMenu
+                snapshot={state.snapshot}
+                config={config}
+                engine={`rf-plasma-engine ${SOLVER.engineVersion} (eduPIC 1.0 adaptation)`}
+                compare={compare}
+                onCompare={(r) => {
+                  setNotice(null);
+                  setCompare(r);
+                }}
+                onSaveCheckpoint={sim.exportCheckpoint}
+                onRestoreCheckpoint={(json) => {
+                  setNotice(null);
+                  sim.restoreCheckpoint(json);
+                }}
+                onError={setNotice}
+              />
+            }
+          />
+          {(state.error || notice) && (
             <p className="notice" role="status" data-notice>
-              {state.error} {halted ? "Adjust the parameters and reset to continue." : ""}
+              {notice ?? state.error} {!notice && halted ? "Adjust the parameters and reset to continue." : ""}
             </p>
           )}
           <View
