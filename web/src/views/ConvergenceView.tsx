@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
-import { DirectLabel } from "../figure/DirectLabel.tsx";
+import { Legend } from "../figure/Legend.tsx";
 import { LineSeries } from "../figure/LineSeries.tsx";
+import { SPECIES } from "../figure/luts.ts";
 import { Caption } from "../ui/Caption.tsx";
 import { finiteExtent } from "../ui/format.ts";
 import { InlineTex } from "../ui/InlineTex.tsx";
@@ -41,12 +42,18 @@ export function ConvergenceView({ sim, provenance, explain }: ViewProps) {
   }, [mode, counts, relS]);
 
   const s = mode === "counts" ? counts : relS;
-  const last = s.c.length - 1;
-  const at = Math.max(0, Math.floor(last * 0.75));
 
   return (
     <div className="view">
       <ViewSwitcher secondary label="Quantity" items={MODES} active={mode} onSelect={(id) => setMode(id as "counts" | "rel")} />
+      {enough && (
+        <Legend
+          items={[
+            { tex: "N_\\mathrm{e}", word: "electrons", color: SPECIES.electron },
+            { tex: "N_\\mathrm{i}", word: "ions", color: SPECIES.ion, dash: "dashed" },
+          ]}
+        />
+      )}
       <div className="figure-area">
         {!enough ? (
           <EmptyState message="The per-cycle history appears after two completed RF cycles." />
@@ -59,19 +66,11 @@ export function ConvergenceView({ sim, provenance, explain }: ViewProps) {
                 ? { domain: yDomain, labelTex: "N", ticks: 5 }
                 : { domain: yDomain, labelTex: "|\\Delta N| / N", log: true }
             }
-            over={({ sx, sy }) =>
-              last >= 0 && (
-                <>
-                  <DirectLabel x={sx.map(s.c[at]) + 8} y={sy.map(Math.max(s.e[at], yDomain[0])) + 30} tex="N_\mathrm{e}" anchor="start" />
-                  <DirectLabel x={sx.map(s.c[at]) - 8} y={sy.map(Math.max(s.i[at], yDomain[0])) - 10} tex="N_\mathrm{i}" anchor="end" />
-                </>
-              )
-            }
           >
             {({ sx, sy }) => (
               <>
-                <LineSeries id="b" sx={sx} sy={sy} x={s.c} y={s.i} dash="dashed" width={1.3} />
-                <LineSeries id="a" sx={sx} sy={sy} x={s.c} y={s.e} />
+                <LineSeries id="b" sx={sx} sy={sy} x={s.c} y={s.i} color={SPECIES.ion} dash="dashed" width={1.4} />
+                <LineSeries id="a" sx={sx} sy={sy} x={s.c} y={s.e} color={SPECIES.electron} />
               </>
             )}
           </Axes>

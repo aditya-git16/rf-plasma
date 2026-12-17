@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
 import { COLORBAR_PAD, ColorBar } from "../figure/ColorBar.tsx";
 import { Heatmap } from "../figure/Heatmap.tsx";
-import { GREY_LUT } from "../figure/luts.ts";
+import { INFERNO_LUT } from "../figure/luts.ts";
 import { Caption } from "../ui/Caption.tsx";
 import { texInt } from "../ui/format.ts";
 import { InlineTex } from "../ui/InlineTex.tsx";
@@ -42,8 +42,8 @@ export function PhaseSpaceView({ sim, config, provenance, explain }: ViewProps) 
             x={{ domain: [0, gapMm], labelTex: "x", unitTex: "\\mathrm{mm}", ticks: 6 }}
             y={{ domain: [h.vmin, h.vmax], labelTex: "v_x", unitTex: "\\mathrm{m\\,s^{-1}}", ticks: 6 }}
             rightPad={COLORBAR_PAD}
-            under={() => <Heatmap data={h.counts} nx={h.nx} ny={h.nv} lut={GREY_LUT} min={0} max={maxLog} transform={log1p} />}
-            over={({ plot }) => <ColorBar plot={plot} lut={GREY_LUT} min={0} max={maxLog} labelTex="\log_{10}(1 + N)" />}
+            under={() => <Heatmap data={h.counts} nx={h.nx} ny={h.nv} lut={INFERNO_LUT} min={0} max={maxLog} transform={log1p} />}
+            over={({ plot }) => <ColorBar plot={plot} lut={INFERNO_LUT} min={0} max={maxLog} labelTex="\log_{10}(1 + N)" />}
           />
         )}
       </div>

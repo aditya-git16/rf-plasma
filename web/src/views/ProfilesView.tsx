@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
-import { DirectLabel } from "../figure/DirectLabel.tsx";
+import { Legend, type LegendItem } from "../figure/Legend.tsx";
 import { LineSeries } from "../figure/LineSeries.tsx";
+import { SPECIES } from "../figure/luts.ts";
 import { useStableDomain } from "../figure/useStableDomain.ts";
 import { describeState } from "../lib/narration.ts";
 import { useLiveFrame } from "../sim/useLiveFrame.ts";
@@ -107,6 +108,15 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
       : frame
         ? `at $t/T = ${frame.phase.toFixed(2)}$`
         : "";
+  const legend: LegendItem[] =
+    q === "density"
+      ? [
+          { tex: "n_\\mathrm{e}", word: "electrons", color: SPECIES.electron },
+          { tex: "n_\\mathrm{i}", word: "ions", color: SPECIES.ion, dash: "dashed" },
+        ]
+      : [{ tex: q === "potential" ? "\\phi" : "E_x", word: q === "potential" ? "potential" : "field", color: SPECIES.electron }];
+  if (cmp) legend.push({ tex: "", word: `compared: ${compare?.label ?? "run"}`, color: SPECIES.compare, dash: "dashed" });
+
   const empty =
     mode === "averaged" && !snap?.ne_avg_m3
       ? "No averaged data yet. Start averaging and let the run advance."
@@ -132,6 +142,7 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
           />
         }
       />
+      {!empty && series && <Legend items={legend} />}
       <div className="figure-area">
         {empty || !series ? (
           <EmptyState message={empty ?? "Waiting for the first RF cycle."} />
@@ -141,31 +152,13 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
             x={{ domain: [0, gapMm], labelTex: "x", unitTex: "\\mathrm{mm}", ticks: 6 }}
             y={{ domain: yDomain, ...y, ticks: 6 }}
             shade={shade}
-            over={({ sx, sy }) => {
-              if (q !== "density" || !series.b) return null;
-              const n = series.x.length;
-              const peak = (arr: ArrayLike<number>, i0: number, i1: number) => {
-                let m = -Infinity;
-                for (let i = Math.max(0, i0); i < Math.min(n, i1); i++) if (Number.isFinite(arr[i]) && arr[i] > m) m = arr[i];
-                return Number.isFinite(m) ? m : 0;
-              };
-              const ie = Math.floor(n * 0.22);
-              const il = Math.max(1, Math.floor(n * 0.06));
-              const w = Math.max(1, Math.floor(n / 40));
-              return (
-                <>
-                  <DirectLabel x={sx.map(series.x[ie]) + 10} y={sy.map(peak(series.a, ie - w, ie + w)) + 30} tex="n_\mathrm{e}" anchor="start" />
-                  <DirectLabel x={sx.map(series.x[il])} y={sy.map(peak(series.b, 0, 2 * il)) - 4} tex="n_\mathrm{i}" />
-                </>
-              );
-            }}
           >
             {({ sx, sy }) => (
               <>
-                {cmp && <LineSeries id="compare-a" sx={sx} sy={sy} x={cmp.x} y={cmp.a} color="#9a9a9a" width={1.3} />}
-                {cmp?.b && <LineSeries id="compare-b" sx={sx} sy={sy} x={cmp.x} y={cmp.b} color="#9a9a9a" dash="dashed" width={1.2} />}
-                {series.b && <LineSeries id="b" sx={sx} sy={sy} x={series.x} y={series.b} dash="dashed" width={1.3} />}
-                <LineSeries id="a" sx={sx} sy={sy} x={series.x} y={series.a} />
+                {cmp && <LineSeries id="compare-a" sx={sx} sy={sy} x={cmp.x} y={cmp.a} color={SPECIES.compare} dash="dashed" width={1.3} />}
+                {cmp?.b && <LineSeries id="compare-b" sx={sx} sy={sy} x={cmp.x} y={cmp.b} color={SPECIES.compare} dash="dotted" width={1.3} />}
+                {series.b && <LineSeries id="b" sx={sx} sy={sy} x={series.x} y={series.b} color={SPECIES.ion} dash="dashed" width={1.4} />}
+                <LineSeries id="a" sx={sx} sy={sy} x={series.x} y={series.a} color={SPECIES.electron} />
               </>
             )}
           </Axes>
@@ -174,7 +167,7 @@ export function ProfilesView({ sim, config, explain, compare, provenance }: View
       <Caption provenance={provenance}>
         <InlineTex
           text={`${what}${when ? ` ${when}` : ""}.${shadeSheaths ? " Shaded: sheaths at this instant (Brinkmann criterion)." : ""}${
-            cmp ? ` Grey: ${compare?.label}.` : ""
+            cmp ? ` Grey: compared run.` : ""
           }`}
         />
       </Caption>

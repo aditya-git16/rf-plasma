@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
+import { Legend } from "../figure/Legend.tsx";
+import { SPECIES } from "../figure/luts.ts";
 import type { ParsedFrame } from "../lib/narration.ts";
 import type { Simulation } from "../sim/useSimulation.ts";
 import { useLiveFrame } from "../sim/useLiveFrame.ts";
@@ -48,8 +50,8 @@ function draw(c: HTMLCanvasElement, f: ParsedFrame, gapMm: number, v0: number, s
       ctx.fillRect(X(x) - 0.75, Y(lane) - 0.75, 1.5, 1.5);
     }
   };
-  dots(f.ions, f.kI, "#9a9a9a");
-  dots(f.electrons, f.kE, "#111");
+  dots(f.ions, f.kI, SPECIES.ion);
+  dots(f.electrons, f.kE, SPECIES.electron);
 
   if (showPhi && f.nGrid > 1 && v0 > 0) {
     ctx.strokeStyle = "#111";
@@ -103,6 +105,15 @@ export function ParticlesView({ sim, config, provenance, explain }: ViewProps) {
           </Button>
         </div>
       </div>
+      {frame && (
+        <Legend
+          items={[
+            { tex: "\\mathrm{e^-}", word: "electrons", color: SPECIES.electron, marker: true },
+            { tex: "\\mathrm{Ar^+}", word: "ions", color: SPECIES.ion, marker: true },
+            ...(showPhi ? [{ tex: "\\phi(x)", word: "potential (scaled)", color: "#111" }] : []),
+          ]}
+        />
+      )}
       <div className="figure-area">
         {!frame ? (
           <EmptyState message="Waiting for the first simulation frame." />
@@ -119,7 +130,7 @@ export function ParticlesView({ sim, config, provenance, explain }: ViewProps) {
         <InlineTex
           text={`Sampled macro-particles${
             frame ? ` ($${texInt(frame.kE)}$ of $${texInt(frame.nE)}$ electrons, $${texInt(frame.kI)}$ of $${texInt(frame.nI)}$ ions)` : ""
-          }: electrons black, ions grey. Horizontal position is the true coordinate $x$; vertical spread is only for visibility. Dashed lines: sheath edges.${
+          }: electrons blue, ions orange. Horizontal position is the true coordinate $x$; vertical spread is only for visibility. Dashed lines: sheath edges.${
             showPhi ? " Curve: $\\phi(x)$ scaled to $\\pm V_0$." : ""
           }`}
         />

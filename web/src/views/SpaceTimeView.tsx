@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
 import { COLORBAR_PAD, ColorBar } from "../figure/ColorBar.tsx";
 import { Heatmap } from "../figure/Heatmap.tsx";
-import { GREY_LUT, SIGNED_LUT } from "../figure/luts.ts";
+import { DIVERGING_LUT, VIRIDIS_LUT } from "../figure/luts.ts";
 import { Button } from "../ui/Button.tsx";
 import { Caption } from "../ui/Caption.tsx";
 import { finiteExtent, texNumber } from "../ui/format.ts";
@@ -36,7 +36,7 @@ export function SpaceTimeView({ sim, config, provenance, xtAccumulated, setXtAcc
     }
     return [Math.min(0, lo), hi];
   }, [s, f.signed]);
-  const lut = f.signed ? SIGNED_LUT : GREY_LUT;
+  const lut = f.signed ? DIVERGING_LUT : VIRIDIS_LUT;
 
   const source = (
     <>

@@ -96,3 +96,26 @@
 .fig-heat {
   image-rendering: auto;
 }
+
+/* Legend row above line plots */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: var(--fs-small);
+  color: var(--mu2);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .katex {
+  color: var(--ink);
+  font-size: 1.08em;
+}

@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Axes } from "../figure/Axes.tsx";
+import { Legend } from "../figure/Legend.tsx";
 import { LineSeries } from "../figure/LineSeries.tsx";
+import { SPECIES } from "../figure/luts.ts";
 import type { DiagnosticsSnapshot } from "../types/sim.ts";
 import { Button } from "../ui/Button.tsx";
 import { Caption } from "../ui/Caption.tsx";
@@ -102,6 +104,18 @@ export function EnergyView({ sim, compare, provenance, explain }: ViewProps) {
           </>
         }
       />
+      {data && (
+        <Legend
+          items={[
+            {
+              tex: Y[dist].labelTex,
+              word: isElectron ? "electrons, central region" : dist === "ifed-p" ? "ions at the powered electrode" : "ions at the grounded electrode",
+              color: isElectron ? SPECIES.electron : SPECIES.ion,
+            },
+            ...(cmp ? [{ tex: "", word: `compared: ${compare?.label ?? "run"}`, color: SPECIES.compare, dash: "dashed" as const }] : []),
+          ]}
+        />
+      )}
       <div className="figure-area">
         {!data ? (
           <EmptyState
@@ -119,15 +133,15 @@ export function EnergyView({ sim, compare, provenance, explain }: ViewProps) {
           >
             {({ sx, sy }) => (
               <>
-                {cmp && <LineSeries id="compare-a" sx={sx} sy={sy} x={cmp.x} y={cmp.y} color="#9a9a9a" width={1.3} />}
-                <LineSeries id="a" sx={sx} sy={sy} x={data.x} y={data.y} />
+                {cmp && <LineSeries id="compare-a" sx={sx} sy={sy} x={cmp.x} y={cmp.y} color={SPECIES.compare} dash="dashed" width={1.3} />}
+                <LineSeries id="a" sx={sx} sy={sy} x={data.x} y={data.y} color={isElectron ? SPECIES.electron : SPECIES.ion} />
               </>
             )}
           </Axes>
         )}
       </div>
       <Caption provenance={provenance}>
-        <InlineTex text={`${caption}${cmp ? ` Grey: ${compare?.label}.` : ""}`} />
+        <InlineTex text={`${caption}${cmp ? " Grey: compared run." : ""}`} />
       </Caption>
       {explain && (
         <div className="explain">
