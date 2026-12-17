@@ -6,12 +6,12 @@ Only the eduPIC reference configuration (argon, $10\ \mathrm{Pa}$, $250\ \mathrm
 
 ## 6.2 Heuristic resolution checks
 
-The engine reports eduPIC's resolution criteria, evaluated at the discharge centre:
+The engine reports eduPIC's resolution criteria. The first two use the electron density $n_\mathrm{e,0}$ and mean energy at the discharge centre, with $\omega_\mathrm{pe} = \sqrt{n_\mathrm{e,0} e^2/(\varepsilon_0 m_\mathrm{e})}$ and $\lambda_\mathrm{D} = \sqrt{\varepsilon_0 k_\mathrm{B}T_\mathrm{e}/(n_\mathrm{e,0} e^2)}$, where $k_\mathrm{B}T_\mathrm{e} = \tfrac{2}{3}\langle\varepsilon\rangle$. The collision bounds use the largest collision frequency in the cross-section tables, over all energies up to $1000\ \mathrm{eV}$:
 
 $$
 \begin{gathered}
-\omega_\mathrm{pe}\,\Delta t_\mathrm{e} < 0.20, \qquad \frac{\Delta x}{\lambda_\mathrm{D}} < 1.00, \\
-\max \nu_\mathrm{e}\,\Delta t_\mathrm{e} < 0.05, \qquad \max \nu_\mathrm{i}\,\Delta t_\mathrm{i} < 0.05,
+\omega_\mathrm{pe}\,\Delta t_\mathrm{e} \le 0.20, \qquad \frac{\Delta x}{\lambda_\mathrm{D}} \le 1.00, \\
+\max \nu_\mathrm{e}\,\Delta t_\mathrm{e} \le 0.05, \qquad \max \nu_\mathrm{i}\,\Delta t_\mathrm{i} \le 0.05,
 \end{gathered} \tag{6.1}
 $$
 
@@ -23,7 +23,7 @@ $$
 
 At the current state, $n_\mathrm{e,0} = {{n_e0}}$, $\omega_\mathrm{pe}\,\Delta t_\mathrm{e} = {{omega_pe_dt}}$ and $\Delta x/\lambda_\mathrm{D} = {{dx_lambda_d}}$.
 
-These are **necessary heuristic guidelines**, not proof of numerical or steady-state convergence.
+These are **heuristic accuracy guidelines** from eduPIC, not proof of numerical or steady-state convergence. They are stricter than hard limits: the explicit leapfrog scheme becomes unstable only for $\omega_\mathrm{pe}\Delta t > 2$, and $\Delta x \lesssim \lambda_\mathrm{D}$ is needed to keep numerical (finite-grid) heating small.
 
 ## 6.3 Steady state
 

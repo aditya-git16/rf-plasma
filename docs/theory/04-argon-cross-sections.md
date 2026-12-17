@@ -2,7 +2,7 @@
 
 Electron–argon channels follow the analytical fits of Phelps and Petrović [2]:
 
-- elastic momentum transfer, exhibiting the Ramsauer–Townsend minimum near $0.3\ \mathrm{eV}$;
+- elastic momentum transfer, with the Ramsauer–Townsend minimum of the fit at $0.21\ \mathrm{eV}$ ($\sigma_\mathrm{m} \approx 4.9 \times 10^{-22}\ \mathrm{m^2}$);
 - electronic excitation, threshold $E_\mathrm{th} = 11.5\ \mathrm{eV}$;
 - electron-impact ionisation, threshold $E_\mathrm{ion} = 15.8\ \mathrm{eV}$.
 

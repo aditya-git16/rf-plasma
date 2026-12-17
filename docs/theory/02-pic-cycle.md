@@ -30,8 +30,8 @@ Each call to `Simulation::advance` (`engine/src/lib.rs`) executes steps $t \in [
 
 1. **Density deposition.** `deposit_density` (`engine/src/particles.rs`) deposits electrons every step and ions when `t % n_sub == 0`.
 2. **Electrostatic field solve.** `PoissonWorkspace::solve` (`engine/src/poisson.rs`) solves Eq. (1.1) with the Thomas algorithm and evaluates Eq. (2.2).
-3. **Diagnostic accumulation** (if active). Accumulates grid $n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$ and central-window EEDF/EEPF samples.
-4. **Leapfrog push.** `push_particles` advances $v_x$ and $x$ by Eq. (2.3) for electrons every step and for ions when `t % n_sub == 0`.
+3. **Grid accumulation** (if averaging is on). Accumulates $n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$ and $E_x$ on the grid.
+4. **Leapfrog push.** `push_particles` advances $v_x$ and $x$ by Eq. (2.3) for electrons every step and for ions when `t % n_sub == 0`. While averaging, electrons in the central window are sampled here for the EEDF/EEPF, using the time-centred velocity $v_x^{n} = v_x^{n-1/2} + \tfrac{1}{2}(q/m)E_x\Delta t$ at the pre-push position.
 5. **Wall absorption and impact energy.** `check_boundaries` removes particles with $x \le 0$ or $x \ge L$ and bins electrode impact energies when accumulating.
 6. **Direct-probability MCC.** `collide_electrons` and `collide_ions` evaluate Eq. (3.1) against tabulated cross sections (`engine/src/cross_sections.rs`).
 7. **Safety guardrails.** Checks `is_finite()` on grids and particles, halts on species extinction ($N_\mathrm{e} = 0$ or $N_\mathrm{i} = 0$), and halts with an explanation if `max_particles` is reached during ionisation, never silently dropping particles or altering superparticle weights.

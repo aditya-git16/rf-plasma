@@ -47,7 +47,7 @@ export function NumericsView({ sim, provenance, explain }: ViewProps) {
                         <Tex tex={m.value === null ? "\\text{—}" : texNumber(m.value, 3)} />
                       </td>
                       <td className="num">
-                        <Tex tex={`< ${texNumber(m.threshold, 3)}`} />
+                        <Tex tex={`\\le ${texNumber(m.threshold, 3)}`} />
                       </td>
                       <td className="num">{verdict(m)}</td>
                     </tr>
@@ -104,7 +104,7 @@ export function NumericsView({ sim, provenance, explain }: ViewProps) {
       {explain && (
         <div className="explain">
           <p>
-            <InlineTex text="Explicit PIC is stable only if the time step resolves the electron plasma oscillation ($\omega_\mathrm{pe}\Delta t \lesssim 0.2$) and the grid resolves the Debye length; the collision probability per step must stay small for the direct-probability Monte Carlo collision scheme to stay accurate." />
+            <InlineTex text="These are accuracy guidelines, stricter than hard limits. Explicit leapfrog becomes unstable only for $\omega_\mathrm{pe}\Delta t > 2$, but $\omega_\mathrm{pe}\Delta t \le 0.2$ resolves the plasma oscillation accurately. $\Delta x \lesssim \lambda_\mathrm{D}$ limits numerical heating. A small collision probability per step keeps multiple collisions within one step rare." />
           </p>
         </div>
       )}

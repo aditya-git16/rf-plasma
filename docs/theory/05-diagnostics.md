@@ -37,12 +37,12 @@ and returns no value if the full-gap electron integral $\int_0^L n_\mathrm{e}\,\
 `XtAccumulator` bins each step into 100 RF-phase rows, $b = \lfloor 100\,\cdot \text{step in cycle} / N_T \rfloor$, across all grid nodes, both for the last completed cycle and for the averaging window:
 
 - $n_\mathrm{e}(x,t)$ in $\mathrm{m^{-3}}$ and $\phi(x,t)$ in V, averaged over the steps that fall in each phase bin;
-- the expected ionisation rate $S_\mathrm{iz}(x,t)$ in $\mathrm{m^{-3}\,s^{-1}}$, the CIC-weighted sum of ionisation probabilities per step, which consumes no extra random numbers;
+- the expected ionisation rate $S_\mathrm{iz}(x,t) = c_\mathrm{CIC}\,\big\langle \textstyle\sum_j w_j\, n_\mathrm{g}\,\sigma_\mathrm{iz}(\varepsilon_j)\,v_j \big\rangle_b$ in $\mathrm{m^{-3}\,s^{-1}}$, where $w_j$ are the CIC weights and the average runs over the steps in phase bin $b$. It is computed from the cross section rather than from sampled events, so it consumes no random numbers;
 - the CIC-weighted mean electron energy $\bar\varepsilon_\mathrm{e}(x,t)$ in eV, left blank where no electrons were deposited.
 
 ## 5.7 Particle view
 
-Up to 1500 particles per species are sampled deterministically (a `splitmix64` hash of each particle's persistent identifier), so sampled trajectories stay trackable without touching the simulation's random number stream. The horizontal coordinate is the physical $x$; the vertical spread is a per-particle offset for visibility only.
+Up to 2000 particles per species are sampled deterministically (a `splitmix64` hash of each particle's persistent identifier), so sampled trajectories stay trackable without touching the simulation's random number stream. The horizontal coordinate is the physical $x$; the vertical spread is a per-particle offset for visibility only.
 
 :::note
 Particle energies in the particle stream use the stored half-step staggered velocity $(v_x^{t+\Delta t/2}, v_y^t, v_z^t)$.

@@ -6,7 +6,7 @@ $$
 P_\mathrm{coll} = 1 - \exp\!\left(-n_\mathrm{g}\,\sigma_\mathrm{tot}(\varepsilon)\,g\,\Delta t\right), \tag{3.1}
 $$
 
-where $g$ is the relative speed and $n_\mathrm{g} = {{n_g}}$ for the present case. A uniform random number then selects the channel in proportion to the partial cross sections.
+where $g$ is the relative speed and $n_\mathrm{g} = {{n_g}}$ for the present case. For electrons the atom is taken at rest, so $g$ is the electron speed; for ions, $g$ is measured against a thermal atom sampled for each test. A uniform random number then selects the channel in proportion to the partial cross sections.
 
 ## 3.1 Electron–argon collisions
 

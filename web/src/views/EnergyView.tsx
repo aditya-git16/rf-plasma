@@ -135,8 +135,8 @@ export function EnergyView({ sim, compare, provenance, explain }: ViewProps) {
             <InlineTex
               text={
                 isElectron
-                  ? "On a logarithmic EEPF a Maxwellian is a straight line; its slope gives $-1/T_\\mathrm{e}$. Bending at higher energy shows depletion of the tail by inelastic collisions above the excitation threshold ($11.5\\ \\mathrm{eV}$)."
-                  : "Ions cross the sheath in a few RF periods, so their impact energy reflects the time-averaged sheath voltage; collisions in the sheath broaden the distribution towards low energy."
+                  ? "For a Maxwellian, $\\ln f_\\mathrm{p}$ falls linearly with $\\varepsilon$ with slope $-1/T_\\mathrm{e}$ ($T_\\mathrm{e}$ in eV), so it is a straight line on this logarithmic axis. Bending at higher energy shows depletion of the tail by inelastic collisions above the excitation threshold ($11.5\\ \\mathrm{eV}$)."
+                  : "When the ion transit time across the sheath is long compared with the RF period, ions respond mainly to the time-averaged sheath voltage. Charge-exchange and elastic collisions inside the sheath spread the distribution towards low energies."
               }
             />
           </p>
