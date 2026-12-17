@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import type { SavedRunExport, SimulationConfig } from "../types/sim.ts";
 import { EDUPIC_PLANAR } from "../model/solver.ts";
-import { REFERENCE_CONFIG } from "../model/presets.ts";
+import { PRESETS, REFERENCE_CONFIG } from "../model/presets.ts";
+import { texNumber } from "../ui/format.ts";
+import { InlineTex } from "../ui/InlineTex.tsx";
 import type { SimulationClient } from "../sim/client.ts";
 import { createWorkerClient } from "../sim/workerClient.ts";
 import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
@@ -17,6 +19,7 @@ import type { ViewId } from "../views/meta.ts";
 import { DataMenu } from "./DataMenu.tsx";
 import { downloadJson } from "./exports.ts";
 import { PresetMenu } from "./PresetMenu.tsx";
+import { ignition } from "../model/ignition.ts";
 import { StatusLine } from "./StatusLine.tsx";
 import { useExplain } from "./useExplain.ts";
 
@@ -28,6 +31,7 @@ const SPEEDS: { id: SpeedChoice; label: string }[] = [
   { id: "10s", label: "10 s" },
 ];
 
+const FAST_START = PRESETS.find((p) => p.id === "fast-start")!;
 const fmtInt = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
 
 /** Owns the simulation host for the lifetime of the page (StrictMode-safe: one client per mount). */
@@ -70,6 +74,7 @@ function Lab({ client }: { client: SimulationClient }) {
 
   const stagedKeys = (Object.keys(staged) as (keyof SimulationConfig)[]).filter((k) => staged[k] !== config[k]);
   const halted = state.snapshot?.status.kind.startsWith("halted") ?? false;
+  const ign = state.snapshot ? ignition(config, state.snapshot.n_e) : null;
 
   const apply = (next: SimulationConfig) => {
     setApplied(next);
@@ -203,6 +208,16 @@ function Lab({ client }: { client: SimulationClient }) {
           {(state.error || notice) && (
             <p className="notice" role="status" data-notice>
               {notice ?? state.error} {!notice && halted ? "Adjust the parameters and reset to continue." : ""}
+            </p>
+          )}
+          {ign?.active && !state.error && !notice && (
+            <p className="notice" role="status" data-ignition>
+              <InlineTex
+                text={`Ignition phase: the mean electron density $n_\\mathrm{e} = ${texNumber(ign.nMean, 2)}\\ \\mathrm{m^{-3}}$ is too low for a sheath to hold $V_0$ (it would need $s = ${ign.sheathMm.toFixed(0)}$ mm, more than $L/2$), so the electron cloud swings across the gap with the field. This is physical; sheaths form as ionisation raises the density.`}
+              />{" "}
+              <Button className="more" data-action="fast-start" onClick={() => setStaged({ ...FAST_START.config })}>
+                Stage the fast-start preset
+              </Button>
             </p>
           )}
           <View

@@ -51,7 +51,7 @@ test('parseParamInput accepts "13.56" for frequency → 13.56e6', () => {
 test("presets: only the reference is validated", () => {
   assert.deepEqual(
     PRESETS.map((p) => [p.id, p.validated]),
-    [["ref-10pa", true], ["high-p-30pa", false], ["high-v-400v", false]],
+    [["ref-10pa", true], ["high-p-30pa", false], ["high-v-400v", false], ["fast-start", false]],
   );
   assert.equal(EDUPIC_PLANAR.toEngineConfig(REFERENCE_CONFIG).voltage_v, 250);
 });

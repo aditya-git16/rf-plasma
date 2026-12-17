@@ -29,7 +29,7 @@ export function StatusLine({
             <Button variant="outline" onClick={onApply} data-action="apply">
               Apply and reset
             </Button>
-            <Button onClick={onDiscard}>Discard</Button>
+            <Button onClick={onDiscard} data-action="discard">Discard</Button>
           </div>
         </div>
       ) : (

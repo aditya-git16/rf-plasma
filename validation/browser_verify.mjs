@@ -85,6 +85,14 @@ try {
     });
   });
 
+  await check("2b", "reference start explains the ignition phase and offers the fast-start preset", async () => {
+    const t = await page.locator("[data-ignition]").innerText();
+    assert(/Ignition phase/.test(t) && /swings across the gap/.test(t), `ignition notice missing: ${t.slice(0, 80)}`);
+    await page.click('[data-action="fast-start"]');
+    await page.waitForSelector('[data-action="apply"]', { timeout: 3000 });
+    await page.click('[data-action="discard"]');
+  });
+
   await check(3, "every view draws a figure once data exists", async () => {
     await page.click('[data-action="run"]');
     await page.waitForTimeout(2500);

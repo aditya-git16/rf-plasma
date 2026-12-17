@@ -90,6 +90,7 @@ Rewritten for the redesigned interface (2026-12-17). It runs against the product
 4. Editing the voltage to 300 V stages "Apply and reset"; `pressure = -5` shows the inline error and is not staged.
    - 5a. Instantaneous profiles have the caption "mean of N frames … window 0.05 T"; Raw removes it.
    - 5b. Phase space shows the short-time-mean and Gaussian-kernel caption on a fixed velocity axis; the heatmap canvas is wider than 400 px (display resolution, not 160 bins); Raw removes the smoothing caption. The re-binning and averaging are unit-tested in `web/src/views/phase.test.ts`.
+   - 2b. At the reference start the ignition notice is shown, and its button stages the fast-start preset (Apply appears; Discard clears it).
    - 5c. The top bar carries no case name; Presets opens the preset list from the parameter column.
 5. After averaging starts, the Averaged profiles draw, and the caption gives the window in RF cycles.
 6. Export results produces `export_format = rf-plasma-lab.results.v1`. Loading the file for comparison draws a `#9a9a9a` series.
@@ -114,6 +115,21 @@ The short-time mean on Profiles is a presentation average only. It is the arithm
 | 150 | within 4 mm of an electrode | 352 µm | 782 µm | 4.27 km/s |
 
 The bulk speed agrees with the thermal value $\sqrt{kT_\mathrm{g}/M} = 0.27$ km/s at 350 K. The bulk displacement agrees with $0.27\ \mathrm{km\,s^{-1}} \times 73.7\ \mathrm{ns} = 20$ µm. Ions are therefore not stuck: they move about $10^{-3}$ of the gap per period in the bulk, which is below one screen pixel, and they are accelerated only in the sheaths. The Reactor view states this in its caption. It cannot reduce ion noise, because ions move far less than one cell in a period, so their noise is frozen particle noise; the multi-cycle Averaged mode or a larger $N$ is the remedy.
+
+### Ignition (start-up) phase
+
+At the start of the reference case the electron cloud swings across the gap each RF period. This is not a display artefact. The native engine (seed `20210917`) was run at reference settings, and at each sample the mean density $n = N_\mathrm{e} W/(AL)$ and the ion-layer thickness $s = \sqrt{2\varepsilon_0 V_0/(e n)}$ needed to hold the full amplitude $V_0$ were recorded, together with the electron centroid.
+
+| `n_init` | cycle | $N_\mathrm{e}$ | $n$ (m$^{-3}$) | needed $s$ | electron centroid at $t/T = 0$ / $0.5$ |
+|---|---|---|---|---|---|
+| 1000 (reference) | 0 | 1000 | $2.8\times10^{13}$ | 31.4 mm | 12.5 / 19.3 mm |
+| 1000 | 1 | 824 | $2.3\times10^{13}$ | 34.6 mm | 5.6 / 18.8 mm |
+| 1000 | 5 | 2907 | $8.1\times10^{13}$ | 18.4 mm | 8.5 / 15.8 mm |
+| 1000 | 10 | 5651 | $1.6\times10^{14}$ | 13.2 mm | 9.7 / — |
+| 1000 | 15 | 8449 | $2.4\times10^{14}$ | 10.8 mm | 10.2 / — |
+| 35 000 (fast start) | 0–1 | 35 000–46 568 | $1.0$–$1.3\times10^{15}$ | 4.6–5.3 mm | 10.7 / 13.5 mm |
+
+While the needed $s$ exceeds $L/2 = 12.5$ mm there is no room for two sheaths and a bulk, so the cloud follows the field from one electrode towards the other (a centroid swing of up to 13 mm in cycle 1). Ionisation raises the density, and the swing shrinks as $s$ falls below $L/2$, at about cycle 13. With the fast-start seed the swing is 2.7 mm from the first cycle, which is the sheath oscillation of a formed discharge. The app shows an ignition notice while $s > L/2$ (`web/src/model/ignition.ts`, unit-tested against the rows above). The fast-start preset differs from the reference only in `n_init`. It is not separately validated, and its steady state has not been compared with the reference's. Its cold seed (350 K) briefly gives $\Delta x/\lambda_\mathrm{D} > 1$ until the electrons heat within the first cycle, and the heuristic then passes.
 
 ---
 

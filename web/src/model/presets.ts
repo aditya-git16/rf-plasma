@@ -48,4 +48,12 @@ export const PRESETS: Preset[] = [
     validated: false,
     config: { ...REFERENCE_CONFIG, voltage_v: 400.0 },
   },
+  {
+    id: "fast-start",
+    name: "Fast start, 250 V, 10 Pa",
+    note:
+      "Reference case seeded with 35 000 pairs (n₀ ≈ 1.0 × 10¹⁵ m⁻³) instead of 1000 (2.8 × 10¹³ m⁻³), so sheaths form in the first cycle instead of after an ignition phase of about 15 cycles.",
+    validated: false,
+    config: { ...REFERENCE_CONFIG, n_init: 35000 },
+  },
 ];

@@ -17,7 +17,7 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
   - a table of the numerical heuristics;
   - Reactor 2D/3D: a three.js illustration showing the electrodes and circuit, a volume coloured by $n_\mathrm{e}(x)$, sheath slabs from the Brinkmann widths, and sampled electrons and ions. The 2D mode is a cross-section band of the same data. Everything drawn along $x$ is simulation output. The disc radius and the positions across the disc are illustrative: the model is 1D, and this is not a 2D/3D simulation. three.js loads only when this view opens.
 
-  Heatmaps are rendered at the display's pixel resolution. Presets open from the parameter column.
+  Heatmaps are rendered at the display's pixel resolution. Presets open from the parameter column. The reference case starts from a thin seed ($2.8\times10^{13}\ \mathrm{m^{-3}}$) and goes through an ignition phase of about 13 cycles, in which the electron cloud swings across the gap because the density cannot yet hold a sheath; the app says so while it lasts and offers a fast-start preset (35 000 seed pairs, $\approx 10^{15}\ \mathrm{m^{-3}}$, not separately validated) in which sheaths form in the first cycle.
 
   Species colours are electrons `#0072B2` and ions `#D55E00` (Okabe–Ito). Maps use viridis for $n_\mathrm{e}$, $S_\mathrm{iz}$ and $\bar\varepsilon$, inferno for phase space, and a blue–white–red scale centred on zero for $\phi$. Every line plot has a legend.
 
