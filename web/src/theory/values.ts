@@ -8,7 +8,7 @@ const E_CHARGE = 1.60217662e-19;
 
 const DASH = "\\text{—}";
 
-/** TeX strings for the {{key}} placeholders in docs/theory, evaluated for the active case. */
+/** TeX strings for the {{key}} placeholders in theory/, evaluated for the active case. */
 export function theoryValues(c: SimulationConfig, s: DiagnosticsSnapshot | null): Record<string, string> {
   const period = 1 / c.frequency_hz;
   const dtE = period / c.n_steps_per_cycle;

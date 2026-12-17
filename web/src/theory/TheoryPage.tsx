@@ -6,8 +6,8 @@ import { TopBar } from "../ui/TopBar.tsx";
 import { renderTheory } from "./render.ts";
 import { substitute, theoryValues } from "./values.ts";
 
-// Single source: the Markdown files in docs/theory, bundled at build time.
-const FILES = import.meta.glob("../../../docs/theory/*.md", { query: "?raw", import: "default", eager: true }) as Record<
+// Single source: the Markdown files in theory/, bundled at build time.
+const FILES = import.meta.glob("../../../theory/*.md", { query: "?raw", import: "default", eager: true }) as Record<
   string,
   string
 >;

@@ -2,7 +2,7 @@
 
 ## 6.1 Validated case
 
-Only the eduPIC reference configuration (argon, $10\ \mathrm{Pa}$, $250\ \mathrm{V}$, $13.56\ \mathrm{MHz}$, $25\ \mathrm{mm}$, $350\ \mathrm{K}$) has been compared against the upstream eduPIC reference implementation (`docs/VALIDATION.md`). Any other case is a model run whose numerical heuristics may pass, but which has no validation of its own.
+Only the eduPIC reference configuration (argon, $10\ \mathrm{Pa}$, $250\ \mathrm{V}$, $13.56\ \mathrm{MHz}$, $25\ \mathrm{mm}$, $350\ \mathrm{K}$) has been compared against the upstream eduPIC reference implementation (see Verification in the README). Any other case is a model run whose numerical heuristics may pass, but which has no validation of its own.
 
 ## 6.2 Heuristic resolution checks
 

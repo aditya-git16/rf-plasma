@@ -22,7 +22,7 @@ export const EDUPIC_PLANAR: SolverDescriptor = {
     {
       id: "ref-10pa",
       config: REFERENCE_CONFIG,
-      evidence: "docs/VALIDATION.md: 101-cycle parity with upstream eduPIC",
+      evidence: "README, Verification: 101-cycle agreement with upstream eduPIC",
     },
   ],
   // The current engine takes the case one-to-one.

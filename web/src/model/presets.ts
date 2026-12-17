@@ -8,7 +8,7 @@ export interface Preset {
   config: SimulationConfig;
 }
 
-/** eduPIC 1.0 reference case (Donkó et al., PSST 30 095017, 2021); copied from baseline App.tsx. */
+/** eduPIC 1.0 reference case (Donkó et al., PSST 30 095017, 2021). */
 export const REFERENCE_CONFIG: SimulationConfig = {
   voltage_v: 250.0,
   frequency_hz: 13.56e6,

@@ -19,7 +19,7 @@ export interface SimState {
   frames: number;
 }
 
-/** Pacing in steps per second; null means as fast as possible (baseline App.tsx behaviour). */
+/** Pacing in steps per second; null means as fast as possible. */
 export function speedToStepsPerSec(speed: SpeedChoice, stepsPerCycle: number): number | null {
   if (speed === "max") return null;
   if (speed === "1s") return Math.max(60, stepsPerCycle);
