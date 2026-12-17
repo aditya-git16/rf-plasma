@@ -5,6 +5,7 @@ import "./ui/tokens.css";
 import "./ui/base.css";
 import "./figure/figure.css";
 import "./shell/shell.css";
+import "./theory/theory.css";
 import { Workbench } from "./shell/Workbench.tsx";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

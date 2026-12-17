@@ -8,6 +8,7 @@ import { createWorkerClient } from "../sim/workerClient.ts";
 import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
 import { Button } from "../ui/Button.tsx";
 import { ParamList } from "../ui/ParamList.tsx";
+import { TheoryPage } from "../theory/TheoryPage.tsx";
 import { TopBar } from "../ui/TopBar.tsx";
 import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
 import { VIEWS } from "../views/registry.tsx";
@@ -51,6 +52,11 @@ function Lab({ client }: { client: SimulationClient }) {
   const [explain, toggleExplain] = useExplain();
   const [compare, setCompare] = useState<SavedRunExport | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [theory, setTheory] = useState(() => window.location.hash === "#theory");
+  useEffect(() => {
+    const url = theory ? "#theory" : window.location.pathname + window.location.search;
+    if ((window.location.hash === "#theory") !== theory) history.replaceState(null, "", url);
+  }, [theory]);
 
   const config = state.snapshot?.config ?? applied;
   const def = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
@@ -81,6 +87,17 @@ function Lab({ client }: { client: SimulationClient }) {
     sim.clearCheckpoint();
   }, [state.checkpoint, state.snapshot?.cycle, sim]);
 
+  if (theory) {
+    return (
+      <TheoryPage
+        config={config}
+        snapshot={state.snapshot}
+        engineVersion={SOLVER.engineVersion}
+        onBack={() => setTheory(false)}
+      />
+    );
+  }
+
   return (
     <div className="wb">
       <TopBar
@@ -110,6 +127,9 @@ function Lab({ client }: { client: SimulationClient }) {
             </Button>
             <Button aria-pressed={explain} onClick={toggleExplain} data-action="explain">
               Explain
+            </Button>
+            <Button onClick={() => setTheory(true)} data-action="theory">
+              Theory
             </Button>
             <Button
               variant="outline"
