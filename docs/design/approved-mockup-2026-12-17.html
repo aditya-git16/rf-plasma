@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RF Plasma Lab — minimal direction</title>
+<link rel="stylesheet" href="/files/katex.min.css">
+<script src="/files/katex.min.js"></script>
+<style>
+  :root{
+    --ui:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    --cm:KaTeX_Main,"Latin Modern Roman","CMU Serif",serif;
+    --ink:#111;--mu:#8c8c8c;--mu2:#5c5c5c;--rule:#e8e8e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f4f4;color:var(--ink);font:14px/1.5 var(--ui)}
+  .page{max-width:1360px;margin:0 auto;padding:56px 40px 120px}
+  .intro{max-width:720px;margin-bottom:48px}
+  .intro h1{font:500 20px/1.3 var(--ui);margin:0 0 12px}
+  .intro p{margin:0 0 8px;color:var(--mu2)}
+  .intro ol{margin:12px 0 0;padding-left:18px;color:var(--mu2)}
+  .intro li{margin-bottom:4px}
+  .lab{font:13px var(--ui);color:var(--mu2);margin:56px 0 10px}
+  .frame{position:relative;width:100%;aspect-ratio:1280/780;background:#fff;overflow:hidden;box-shadow:0 0 0 1px #e2e2e2}
+  .frame>.mk{position:absolute;inset:0 auto auto 0;width:1280px;height:780px;transform-origin:0 0}
+
+  /* ---------- workbench ---------- */
+  .wb{display:grid;grid-template-rows:56px 1fr;height:100%;font:13px/1.45 var(--ui)}
+  .bar{display:flex;align-items:center;padding:0 32px;border-bottom:1px solid var(--rule);gap:24px}
+  .bar .name{font-weight:500}
+  .bar .case{color:var(--mu2)}
+  .bar .sp{flex:1}
+  .bar .meta{color:var(--mu2);font-variant-numeric:tabular-nums}
+  .bar .meta .katex{font-size:1.05em}
+  .bar .btn{border:1px solid var(--ink);padding:5px 14px;border-radius:2px}
+  .bar .link{color:var(--mu2)}
+  .cols{display:grid;grid-template-columns:288px 1fr;min-height:0}
+  .params{padding:28px 32px;border-right:1px solid var(--rule)}
+  .grp{margin-bottom:26px}
+  .grp h3{font:400 12px var(--ui);color:var(--mu);margin:0 0 8px}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;height:27px}
+  .kv .k{color:var(--ink)}
+  .kv .k .katex{font-size:1.02em;margin-left:5px;color:var(--mu2)}
+  .kv .v .katex{font-size:1.08em}
+  .kv .v.t{color:var(--ink)}
+  .kv.sel{margin:0 -10px;padding:0 10px;background:#f5f5f5}
+  .params .foot{color:var(--mu);font-size:12px;margin-top:8px;line-height:1.5}
+  .params .more{color:var(--mu2);margin-top:14px;display:inline-block;border-bottom:1px solid #cfcfcf}
+  .main{padding:24px 48px 0;display:flex;flex-direction:column;min-width:0}
+  .views{display:flex;gap:28px;color:var(--mu);margin-bottom:12px}
+  .views .on{color:var(--ink)}
+  .views .r{margin-left:auto;display:flex;gap:20px}
+  .cap{display:flex;justify-content:space-between;gap:40px;font-size:12px;color:var(--mu2);margin-top:6px;line-height:1.5}
+  .cap .prov{color:var(--mu);white-space:nowrap}
+  .cap .katex{font-size:1.05em}
+  .scrub{display:flex;align-items:center;gap:16px;margin-top:14px;color:var(--mu2);font-size:12px}
+  .scrub .track{flex:1;height:1px;background:#cfcfcf;position:relative}
+  .scrub .track i{position:absolute;left:31%;top:-5px;width:1px;height:11px;background:var(--ink)}
+
+  /* ---------- theory ---------- */
+  .th{display:grid;grid-template-rows:56px 1fr;height:100%}
+  .th .body{display:grid;grid-template-columns:288px 680px 1fr;gap:0;overflow:hidden}
+  .toc{padding:40px 32px;font:13px/2.1 var(--ui);color:var(--mu)}
+  .toc .on{color:var(--ink)}
+  .paper{padding:44px 0 0 24px;font:17.5px/1.62 var(--cm);color:#111}
+  .paper h1{font:400 31px/1.2 var(--cm);margin:0 0 6px;letter-spacing:-.005em}
+  .paper .sub{font:13px var(--ui);color:var(--mu);margin:0 0 30px}
+  .paper h2{font:700 19px/1.3 var(--cm);margin:30px 0 10px}
+  .paper h2 span{display:inline-block;width:30px}
+  .paper p{margin:0 0 12px}
+  .paper p .katex{white-space:nowrap}
+  .paper .katex{font-size:1.0em}
+  .paper .katex-display{margin:14px 0}
+  .paper .katex-display>.katex{font-size:1.06em}
+  .marg{padding:248px 32px 0 40px;font:12px/1.55 var(--ui);color:var(--mu2)}
+  .marg p{margin:0 0 20px}
+  .marg .katex{font-size:1.05em}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="intro">
+  <h1>Minimal direction, second pass</h1>
+  <p>The same workbench shown in two views, plus the theory page that goes with it. The plot data is illustrative.</p>
+  <ol>
+    <li>One figure on screen at a time. Parameters are a quiet list, not panels.</li>
+    <li>Two typefaces: Helvetica for the interface; Computer Modern (KaTeX, the LaTeX font) for every symbol, value with units, equation and theory text.</li>
+    <li>Black, white and greys. Colour is kept in reserve for when a figure has to separate several things.</li>
+    <li>Space and one hairline divide areas. No cards, badges, icons or coloured status text.</li>
+  </ol>
+</div>
+
+<!-- ===== Screen 1 ===== -->
+<div class="lab">1 · Workbench: profiles</div>
+<div class="frame"><div class="mk">
+<div class="wb">
+  <div class="bar"><span class="name">RF Plasma Lab</span><span class="case">Argon CCP, eduPIC reference</span><span class="sp"></span>
+    <span class="meta">Cycle 1 248 of 2 000</span><span class="link">Theory</span><span class="btn">Pause</span></div>
+  <div class="cols">
+    <div class="params">
+      <div class="grp"><h3>Discharge</h3>
+        <div class="kv"><span class="k">Geometry</span><span class="v t">Planar, 1D</span></div>
+        <div class="kv"><span class="k">Gap <m>L</m></span><span class="v"><m>25\ \mathrm{mm}</m></span></div>
+        <div class="kv sel"><span class="k">Voltage <m>V_0</m></span><span class="v"><m>250\ \mathrm{V}</m></span></div>
+        <div class="kv"><span class="k">Frequency <m>f</m></span><span class="v"><m>13.56\ \mathrm{MHz}</m></span></div>
+      </div>
+      <div class="grp"><h3>Gas</h3>
+        <div class="kv"><span class="k">Species</span><span class="v t">Argon</span></div>
+        <div class="kv"><span class="k">Pressure <m>p</m></span><span class="v"><m>10\ \mathrm{Pa}</m></span></div>
+        <div class="kv"><span class="k">Temperature <m>T_\mathrm{g}</m></span><span class="v"><m>350\ \mathrm{K}</m></span></div>
+      </div>
+      <div class="grp"><h3>Solver</h3>
+        <div class="kv"><span class="k">Method</span><span class="v t">PIC/MCC, 1D3V</span></div>
+        <div class="kv"><span class="k">Cells <m>N_\mathrm{G}</m></span><span class="v"><m>400</m></span></div>
+        <div class="kv"><span class="k">Steps per cycle</span><span class="v"><m>4000</m></span></div>
+      </div>
+      <div class="foot">All inputs lie within the validated range of this solver.</div>
+      <span class="more">All settings</span>
+    </div>
+    <div class="main">
+      <div class="views"><span class="on">Profiles</span><span>Space–time</span><span>Phase space</span><span>Energy</span><span>Convergence</span><span class="r"><span>Compare</span><span>Export</span></span></div>
+      <svg id="f1" width="904" height="560"></svg>
+      <div class="cap"><span>Time-averaged electron and ion densities over 50 RF cycles. Shaded regions: maximum sheath extent.</span><span class="prov">Run 014 · seed 1 · engine 0.1.0</span></div>
+    </div>
+  </div>
+</div>
+</div></div>
+
+<!-- ===== Screen 2 ===== -->
+<div class="lab">2 · Workbench: space–time</div>
+<div class="frame"><div class="mk">
+<div class="wb">
+  <div class="bar"><span class="name">RF Plasma Lab</span><span class="case">Argon CCP, eduPIC reference</span><span class="sp"></span>
+    <span class="meta">Cycle 1 248 of 2 000</span><span class="link">Theory</span><span class="btn">Pause</span></div>
+  <div class="cols">
+    <div class="params">
+      <div class="grp"><h3>Discharge</h3>
+        <div class="kv"><span class="k">Geometry</span><span class="v t">Planar, 1D</span></div>
+        <div class="kv"><span class="k">Gap <m>L</m></span><span class="v"><m>25\ \mathrm{mm}</m></span></div>
+        <div class="kv"><span class="k">Voltage <m>V_0</m></span><span class="v"><m>250\ \mathrm{V}</m></span></div>
+        <div class="kv"><span class="k">Frequency <m>f</m></span><span class="v"><m>13.56\ \mathrm{MHz}</m></span></div>
+      </div>
+      <div class="grp"><h3>Gas</h3>
+        <div class="kv"><span class="k">Species</span><span class="v t">Argon</span></div>
+        <div class="kv"><span class="k">Pressure <m>p</m></span><span class="v"><m>10\ \mathrm{Pa}</m></span></div>
+        <div class="kv"><span class="k">Temperature <m>T_\mathrm{g}</m></span><span class="v"><m>350\ \mathrm{K}</m></span></div>
+      </div>
+      <div class="grp"><h3>Solver</h3>
+        <div class="kv"><span class="k">Method</span><span class="v t">PIC/MCC, 1D3V</span></div>
+        <div class="kv"><span class="k">Cells <m>N_\mathrm{G}</m></span><span class="v"><m>400</m></span></div>
+        <div class="kv"><span class="k">Steps per cycle</span><span class="v"><m>4000</m></span></div>
+      </div>
+      <div class="foot">All inputs lie within the validated range of this solver.</div>
+      <span class="more">All settings</span>
+    </div>
+    <div class="main">
+      <div class="views"><span>Profiles</span><span class="on">Space–time</span><span>Phase space</span><span>Energy</span><span>Convergence</span><span class="r"><span class="on">Electron density</span><span>Potential</span><span>Ionisation</span></span></div>
+      <svg id="f2" width="904" height="532"></svg>
+      <div class="scrub"><span>Phase</span><span class="track"><i></i></span><span><m>t/T = 0.31</m></span></div>
+      <div class="cap"><span>Electron density over one RF period, averaged over 50 cycles. The powered sheath (left) expands while the grounded sheath (right) collapses.</span><span class="prov">Run 014 · seed 1</span></div>
+    </div>
+  </div>
+</div>
+</div></div>
+
+<!-- ===== Screen 3 ===== -->
+<div class="lab">3 · Theory</div>
+<div class="frame"><div class="mk">
+<div class="th">
+  <div class="bar" style="font:13px var(--ui)"><span class="name">RF Plasma Lab</span><span class="case">Theory</span><span class="sp"></span><span class="link">Back to workbench</span></div>
+  <div class="body">
+    <div class="toc"><div class="on">1 &nbsp;Physical model</div><div>2 &nbsp;Particle-in-cell cycle</div><div>3 &nbsp;Monte Carlo collisions</div><div>4 &nbsp;Argon cross sections</div><div>5 &nbsp;Diagnostics</div><div>6 &nbsp;Validity and limits</div><div>7 &nbsp;References</div></div>
+    <div class="paper">
+      <h1>Capacitively coupled argon discharge</h1>
+      <div class="sub">Model reference for engine 0.1.0 · adapted from eduPIC 1.0 (Donkó et al., 2021)</div>
+      <h2><span>1</span>Physical model</h2>
+      <p>Two plane-parallel electrodes separated by a gap <m>L</m> enclose argon at pressure <m>p</m>. Each macro-particle carries one spatial coordinate <m>x \in [0, L]</m> and three velocity components, the 1D3V approximation. The potential satisfies Poisson’s equation with Dirichlet conditions at both electrodes,</p>
+      <d>\frac{\partial^2 \phi}{\partial x^2} = -\frac{e\,(n_\mathrm{i} - n_\mathrm{e})}{\varepsilon_0}, \qquad \phi(0,t) = V_0 \cos(2\pi f t), \quad \phi(L,t) = 0. \tag{1.1}</d>
+      <p>For the present case, <m>V_0 = 250\ \mathrm{V}</m> and <m>f = 13.56\ \mathrm{MHz}</m>, giving an RF period <m>T = 73.75\ \mathrm{ns}</m>. The background gas density follows from the ideal gas law,</p>
+      <d>n_\mathrm{g} = \frac{p}{k_\mathrm{B} T_\mathrm{g}} = \frac{10\ \mathrm{Pa}}{(1.381 \times 10^{-23}\ \mathrm{J\,K^{-1}})(350\ \mathrm{K})} = 2.069 \times 10^{21}\ \mathrm{m^{-3}}. \tag{1.2}</d>
+    </div>
+    <div class="marg">
+      <p>Values in this section are evaluated for the active case and update when parameters change.</p>
+      <p>Electrodes absorb every particle that reaches them; secondary electron emission is off, <m>\gamma = 0</m>.</p>
+    </div>
+  </div>
+</div>
+</div></div>
+
+</div>
+
+<script>
+document.querySelectorAll('m').forEach(e=>{const s=document.createElement('span');katex.render(e.textContent,s,{throwOnError:false});e.replaceWith(s)});
+document.querySelectorAll('d').forEach(e=>{const s=document.createElement('div');katex.render(e.textContent,s,{displayMode:true,throwOnError:false});e.replaceWith(s)});
+
+(function(){
+const L=25,TAU=2*Math.PI;
+const sig=(u,w)=>1/(1+Math.exp(-u/w));
+const sp=t=>0.5+3.6*(1-Math.cos(TAU*t))/2, sg=t=>0.5+3.6*(1+Math.cos(TAU*t))/2;
+const nb=x=>1-0.5*Math.pow((x-L/2)/(L/2),2);
+const ne=(x,t)=>nb(x)*sig(x-sp(t),0.32)*sig(L-sg(t)-x,0.32);
+const neAvg=x=>{let s=0;for(let k=0;k<64;k++)s+=ne(x,k/64);return 0.92*s/64};
+const niAvg=x=>0.92*nb(x)*(0.12+0.88*sig(x-2.1,0.9))*(0.12+0.88*sig(L-2.1-x,0.9));
+const NS='http://www.w3.org/2000/svg';
+const el=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const CM='KaTeX_Main', CMI='KaTeX_Math';
+// tick labels in Computer Modern; minus sign proper
+const num=v=>String(v).replace('-','−');
+
+function frame(svg,W,H,m,xr,yr,xt,yt,xminor,yminor,fmt){
+  const pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*pw, Y=v=>m.t+ph-(v-yr[0])/(yr[1]-yr[0])*ph;
+  const g=el(svg,'g',{stroke:'#111','stroke-width':0.8});
+  const tk=(x1,y1,x2,y2)=>el(g,'line',{x1,y1,x2,y2});
+  xt.forEach(v=>{tk(X(v),m.t+ph,X(v),m.t+ph-6);tk(X(v),m.t,X(v),m.t+6);el(svg,'text',{x:X(v),y:m.t+ph+20,'text-anchor':'middle','font-family':CM,'font-size':14,fill:'#111'},num(v))});
+  yt.forEach(v=>{tk(m.l,Y(v),m.l+6,Y(v));tk(m.l+pw,Y(v),m.l+pw-6,Y(v));el(svg,'text',{x:m.l-9,y:Y(v)+5,'text-anchor':'end','font-family':CM,'font-size':14,fill:'#111'},fmt?fmt(v):num(v))});
+  (xminor||[]).forEach(v=>{tk(X(v),m.t+ph,X(v),m.t+ph-3);tk(X(v),m.t,X(v),m.t+3)});
+  (yminor||[]).forEach(v=>{tk(m.l,Y(v),m.l+3,Y(v));tk(m.l+pw,Y(v),m.l+pw-3,Y(v))});
+  return {X,Y,pw,ph,box:()=>el(svg,'rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'none',stroke:'#111','stroke-width':0.8})};
+}
+// math-like label: parts = [[text, italic?, sub?]]
+function mlabel(svg,x,y,parts,opts={}){
+  const t=el(svg,'text',{x,y,'font-size':opts.size||16,fill:opts.fill||'#111','text-anchor':opts.anchor||'middle',transform:opts.rot?`rotate(-90 ${x} ${y})`:''});
+  parts.forEach(([s,it,sub])=>{const sp=el(t,'tspan',{'font-family':it?CMI:CM,'font-style':'normal'});if(sub){sp.setAttribute('baseline-shift','sub');sp.setAttribute('font-size',(opts.size||16)*0.72)}sp.textContent=s});
+  return t;
+}
+const r=(a,b,s)=>{const o=[];for(let v=a;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o};
+const path=(A,xs,f)=>xs.map((x,i)=>(i?'L':'M')+A.X(x).toFixed(1)+','+A.Y(f(x)).toFixed(1)).join('');
+
+/* Figure 1 */
+{const s=document.getElementById('f1'),W=904,H=560,m={l:72,r:16,t:12,b:62};
+ const A=frame(s,W,H,m,[0,25],[0,1.2],r(0,25,5),r(0,1.2,.2),r(0,25,1),r(0,1.2,.05),v=>v.toFixed(1));
+ el(s,'rect',{x:A.X(0),y:A.Y(1.2),width:A.X(4.1)-A.X(0),height:A.ph,fill:'#f2f2f2'});
+ el(s,'rect',{x:A.X(L-4.1),y:A.Y(1.2),width:A.X(L)-A.X(L-4.1),height:A.ph,fill:'#f2f2f2'});
+ s.insertBefore(s.lastChild,s.firstChild);s.insertBefore(s.lastChild,s.firstChild);
+ const xs=r(0,25,.05);
+ el(s,'path',{d:path(A,xs,niAvg),fill:'none',stroke:'#111','stroke-width':1.3,'stroke-dasharray':'5 3.5'});
+ el(s,'path',{d:path(A,xs,neAvg),fill:'none',stroke:'#111','stroke-width':1.5});
+ A.box();
+ mlabel(s,A.X(12.5),A.Y(neAvg(12.5))-12,[['n',1],['e',0,1]]);
+ mlabel(s,A.X(3.0),A.Y(niAvg(3.0))-10,[['n',1],['i',0,1]],{anchor:'end'});
+ mlabel(s,A.X(12.5),H-14,[['x',1],['  (mm)',0]]);
+ mlabel(s,20,m.t+A.ph/2,[['n',1],['  (10',0],['15',0],[' m',0],['−3',0],[')',0]],{rot:1});
+ // fix superscripts
+ const lab=s.lastChild.childNodes;lab[2].setAttribute('baseline-shift','super');lab[2].setAttribute('font-size','11.5');lab[4].setAttribute('baseline-shift','super');lab[4].setAttribute('font-size','11.5');
+}
+/* Figure 2 */
+{const s=document.getElementById('f2'),W=904,H=532,m={l:72,r:112,t:12,b:62};
+ const A=frame(s,W,H,m,[0,25],[0,1],r(0,25,5),r(0,1,.25),r(0,25,1),r(0,1,.05),v=>v===0||v===1?String(v):v.toFixed(2));
+ const nx=300,ny=180,c=document.createElement('canvas');c.width=nx;c.height=ny;const ctx=c.getContext('2d'),img=ctx.createImageData(nx,ny);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)/nx*L,t=1-(j+.5)/ny;const v=Math.min(1,ne(x,t)*nb(x)/1.0);const g=Math.round(255-v*(255-17));const k=4*(j*nx+i);img.data[k]=img.data[k+1]=img.data[k+2]=g;img.data[k+3]=255}
+ ctx.putImageData(img,0,0);
+ const im=el(s,'image',{href:c.toDataURL(),x:A.X(0),y:A.Y(1),width:A.pw,height:A.ph,preserveAspectRatio:'none'});s.insertBefore(im,s.firstChild);
+ el(s,'line',{x1:A.X(0),x2:A.X(25),y1:A.Y(.31),y2:A.Y(.31),stroke:'#fff','stroke-width':0.8});
+ el(s,'line',{x1:A.X(0),x2:A.X(25),y1:A.Y(.31),y2:A.Y(.31),stroke:'#111','stroke-width':0.8,'stroke-dasharray':'3 3'});
+ A.box();
+ // colour bar
+ const cx=W-m.r+24,cw=12;const cb=document.createElement('canvas');cb.width=1;cb.height=100;const cc=cb.getContext('2d');for(let j=0;j<100;j++){const g=Math.round(17+(j/99)*(255-17));cc.fillStyle=`rgb(${g},${g},${g})`;cc.fillRect(0,j,1,1)}
+ el(s,'image',{href:cb.toDataURL(),x:cx,y:m.t,width:cw,height:A.ph,preserveAspectRatio:'none'});
+ el(s,'rect',{x:cx,y:m.t,width:cw,height:A.ph,fill:'none',stroke:'#111','stroke-width':0.8});
+ [0,.25,.5,.75,1].forEach(v=>{const y=m.t+A.ph*(1-v/1);el(s,'line',{x1:cx+cw,x2:cx+cw+4,y1:y,y2:y,stroke:'#111','stroke-width':0.8});el(s,'text',{x:cx+cw+8,y:y+5,'font-family':CM,'font-size':14,fill:'#111'},v===0||v===1?String(v):v.toFixed(2))});
+ mlabel(s,A.X(12.5),H-14,[['x',1],['  (mm)',0]]);
+ mlabel(s,22,m.t+A.ph/2,[['t',1],['/',0],['T',1]],{rot:1});
+ mlabel(s,W-10,m.t+A.ph/2,[['n',1],['e',0,1],['  (10',0],['15',0],[' m',0],['−3',0],[')',0]],{rot:1,size:14});
+ const lab=s.lastChild.childNodes;lab[3].setAttribute('baseline-shift','super');lab[3].setAttribute('font-size','10');lab[5].setAttribute('baseline-shift','super');lab[5].setAttribute('font-size','10');
+ // annotations, plain
+ el(s,'text',{x:A.X(1.2),y:A.Y(.5)+4,'font-family':'Helvetica Neue,Helvetica,Arial','font-size':12,fill:'#111'},'');
+}
+function fit(){document.querySelectorAll('.frame').forEach(f=>f.firstElementChild.style.transform=`scale(${f.clientWidth/1280})`)}
+fit();addEventListener('resize',fit);
+})();
+</script>
+</body>
+</html>
