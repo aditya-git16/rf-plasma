@@ -61,7 +61,7 @@ export function parseFrameBuffer(buf: Float32Array): ParsedFrame {
 }
 
 function fmtMm(v: number): string {
-  return Number.isFinite(v) ? `${v.toFixed(1)} mm` : "—";
+  return Number.isFinite(v) ? `$${v.toFixed(1)}\\ \\mathrm{mm}$` : "—";
 }
 
 function sheathMotion(curr: number, prev: number | undefined): string {
@@ -86,7 +86,7 @@ export function describeState(
   gapMm: number
 ): string[] {
   if (!frame) {
-    return ["Waiting for first simulation frame from WASM worker."];
+    return ["Waiting for the first simulation frame."];
   }
 
   const lines: string[] = [];
@@ -95,19 +95,19 @@ export function describeState(
 
   if (!hasSp || !hasSg) {
     lines.push(
-      `Plasma forming (N_e = ${frame.nE}): too few electrons for a Brinkmann sheath estimate.`
+      `Plasma forming ($N_\\mathrm{e} = ${frame.nE}$): too few electrons for a Brinkmann sheath estimate.`
     );
   } else {
     const pState = sheathMotion(frame.spMm, prevFrame?.spMm);
     const gState = sheathMotion(frame.sgMm, prevFrame?.sgMm);
     const spPrevStr =
       prevFrame && Number.isFinite(prevFrame.spMm) && pState !== "steady" && pState !== "collapsed"
-        ? `${prevFrame.spMm.toFixed(1)} → `
+        ? `$${prevFrame.spMm.toFixed(1)}$ → `
         : "";
     lines.push(
-      `Powered electrode at ${frame.vNow.toFixed(0)} V (t/T = ${frame.phase.toFixed(
+      `Powered electrode at $${frame.vNow.toFixed(0)}\\ \\mathrm{V}$ ($t/T = ${frame.phase.toFixed(
         2
-      )}): powered sheath ${pState} (s_p ${spPrevStr}${fmtMm(frame.spMm)}), grounded sheath ${gState} (${fmtMm(
+      )}$): powered sheath ${pState} ($s_\\mathrm{p}$: ${spPrevStr}${fmtMm(frame.spMm)}), grounded sheath ${gState} (${fmtMm(
         frame.sgMm
       )}).`
     );
@@ -134,12 +134,12 @@ export function describeState(
           ? "near the grounded sheath"
           : "in the central bulk";
       lines.push(
-        `Energetic electrons (> 15 eV: ${pct.toFixed(1)}% of sample) center around x ≈ ${meanX.toFixed(
+        `Energetic electrons ($\\varepsilon > 15\\ \\mathrm{eV}$, ${pct.toFixed(1)} % of the sample) centre around $x \\approx ${meanX.toFixed(
           1
-        )} mm (${side}).`
+        )}\\ \\mathrm{mm}$, ${side}.`
       );
     } else {
-      lines.push("No sampled electrons above 15 eV (excitation threshold 11.5 eV) in this frame.");
+      lines.push("No sampled electrons above $15\\ \\mathrm{eV}$ (excitation threshold $11.5\\ \\mathrm{eV}$) in this frame.");
     }
   }
 
@@ -153,13 +153,13 @@ export function describeState(
     const sign = dNePct >= 0 ? "+" : "";
     const tag = Math.abs(dNePct) > 0.5 ? "Transient" : "Slow evolution";
     lines.push(
-      `${tag}: N_e changed ${sign}${dNePct.toFixed(2)}% over cycle ${last.cycle} (N_e = ${
+      `${tag}: $N_\\mathrm{e}$ changed by $${sign}${dNePct.toFixed(2)}\\,\\%$ over cycle ${last.cycle} ($N_\\mathrm{e} = ${
         last.n_e
-      }, N_i = ${last.n_i}).`
+      }$, $N_\\mathrm{i} = ${last.n_i}$).`
     );
   } else {
     lines.push(
-      `Initial cycle in progress (N_e = ${frame.nE}, N_i = ${frame.nI}); cycle-to-cycle change available after cycle 1.`
+      `Initial cycle in progress ($N_\\mathrm{e} = ${frame.nE}$, $N_\\mathrm{i} = ${frame.nI}$); the cycle-to-cycle change is available after cycle 1.`
     );
   }
 

@@ -7,7 +7,8 @@ const PHYSICAL: (keyof SimulationConfig)[] = [
   "electrode_area_m2", "weight", "n_grid", "n_steps_per_cycle", "n_sub", "n_init",
 ];
 
-const same = (a: SimulationConfig, b: SimulationConfig) =>
+/** True when two cases share every physical input (seed and diagnostic sampling ignored). */
+export const sameCase = (a: SimulationConfig, b: SimulationConfig) =>
   PHYSICAL.every((k) => Math.abs(a[k] - b[k]) <= 1e-9 * Math.max(1, Math.abs(b[k])));
 
 /** One honest sentence about how far the evidence for this case reaches. */
@@ -16,7 +17,7 @@ export function validityStatement(
   solver: SolverDescriptor,
   s: StabilityReport | null,
 ): string {
-  if (solver.referenceCases.some((r) => same(c, r.config))) {
+  if (solver.referenceCases.some((r) => sameCase(c, r.config))) {
     return "Reference case: matches the validated eduPIC configuration.";
   }
   const head = "This case differs from the validated reference";

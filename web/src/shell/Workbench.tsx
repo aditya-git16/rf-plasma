@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import type { SavedRunExport, SimulationConfig } from "../types/sim.ts";
+import { EDUPIC_PLANAR } from "../model/solver.ts";
+import { PRESETS, REFERENCE_CONFIG } from "../model/presets.ts";
+import { sameCase } from "../model/validity.ts";
+import type { SimulationClient } from "../sim/client.ts";
+import { createWorkerClient } from "../sim/workerClient.ts";
+import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
+import { Button } from "../ui/Button.tsx";
+import { ParamList } from "../ui/ParamList.tsx";
+import { TopBar } from "../ui/TopBar.tsx";
+import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
+import { VIEWS } from "../views/registry.tsx";
+import type { ViewId } from "../views/meta.ts";
+import { PresetMenu } from "./PresetMenu.tsx";
+import { StatusLine } from "./StatusLine.tsx";
+import { useExplain } from "./useExplain.ts";
+
+const SOLVER = EDUPIC_PLANAR;
+const SPEEDS: { id: SpeedChoice; label: string }[] = [
+  { id: "max", label: "Max" },
+  { id: "1s", label: "1 s" },
+  { id: "3s", label: "3 s" },
+  { id: "10s", label: "10 s" },
+];
+
+const fmtInt = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
+
+/** Owns the simulation host for the lifetime of the page (StrictMode-safe: one client per mount). */
+export function Workbench() {
+  const [client, setClient] = useState<SimulationClient | null>(null);
+  useEffect(() => {
+    const c = createWorkerClient();
+    setClient(c);
+    return () => c.dispose();
+  }, []);
+  return client ? <Lab client={client} /> : null;
+}
+
+function Lab({ client }: { client: SimulationClient }) {
+  const sim = useSimulation(client, REFERENCE_CONFIG);
+  const { state } = sim;
+
+  const [applied, setApplied] = useState<SimulationConfig>(REFERENCE_CONFIG);
+  const [staged, setStaged] = useState<Partial<SimulationConfig>>({});
+  const [view, setView] = useState<ViewId>("profiles");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [paramsOpen, setParamsOpen] = useState(false);
+  const [explain, toggleExplain] = useExplain();
+  const [compare] = useState<SavedRunExport | null>(null);
+
+  const config = state.snapshot?.config ?? applied;
+  const def = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+  const View = def.component;
+
+  const [xtAccumulated, setXtAccumulated] = useState(false);
+  useEffect(() => {
+    sim.subscribe({ xt: !!def.needs.xt, xtAccumulated, hist: !!def.needs.hist });
+  }, [sim, def, xtAccumulated]);
+
+  const stagedKeys = (Object.keys(staged) as (keyof SimulationConfig)[]).filter((k) => staged[k] !== config[k]);
+  const preset = PRESETS.find((p) => sameCase(p.config, config));
+  const caseName = preset ? preset.name : `Custom case, ${config.voltage_v} V, ${config.pressure_pa} Pa`;
+  const halted = state.snapshot?.status.kind.startsWith("halted") ?? false;
+
+  const apply = (next: SimulationConfig) => {
+    setApplied(next);
+    setStaged({});
+    sim.reset(SOLVER.toEngineConfig(next));
+  };
+
+  const provenance = `seed ${config.seed} · engine ${SOLVER.engineVersion}`;
+
+  return (
+    <div className="wb">
+      <TopBar
+        left={
+          <>
+            <span className="name">RF Plasma Lab</span>
+            <PresetMenu caseName={caseName} onPick={(p) => setStaged({ ...p.config })} />
+          </>
+        }
+        right={
+          <>
+            <span className="meta" data-cycle={state.snapshot?.cycle ?? 0}>
+              Cycle {fmtInt(state.snapshot?.cycle ?? 0)}
+            </span>
+            <span className="pace" role="group" aria-label="Pace, seconds per RF cycle">
+              {SPEEDS.map((s) => (
+                <Button key={s.id} data-speed={s.id} aria-pressed={state.speed === s.id} onClick={() => sim.setSpeed(s.id)}>
+                  {s.label}
+                </Button>
+              ))}
+            </span>
+            <Button onClick={sim.step} disabled={state.running || halted} data-action="step">
+              Step
+            </Button>
+            <Button onClick={() => sim.reset(config)} data-action="reset">
+              Reset
+            </Button>
+            <Button aria-pressed={explain} onClick={toggleExplain} data-action="explain">
+              Explain
+            </Button>
+            <Button
+              variant="outline"
+              className="run"
+              data-action="run"
+              disabled={halted}
+              onClick={state.running ? sim.pause : sim.run}
+            >
+              {state.running ? "Pause" : "Run"}
+            </Button>
+          </>
+        }
+      />
+      <div className="cols">
+        <aside className={paramsOpen ? "param-col open" : "param-col"} aria-label="Case parameters">
+          <button type="button" className="params-toggle" aria-expanded={paramsOpen} onClick={() => setParamsOpen((v) => !v)}>
+            {paramsOpen ? "Hide parameters" : "Parameters"}
+          </button>
+          <div className="params-body">
+            <ParamList
+              specs={SOLVER.params}
+              values={config}
+              staged={staged}
+              onStage={(k, si) => setStaged((s) => ({ ...s, [k]: si }))}
+              sections={showAdvanced ? ["discharge", "gas", "solver", "advanced"] : ["discharge", "gas", "solver"]}
+              fixed={[
+                { section: "discharge", label: "Geometry", value: "Planar, 1D" },
+                { section: "gas", label: "Species", value: "Argon" },
+                { section: "solver", label: "Method", value: "PIC/MCC, 1D3V" },
+              ]}
+            />
+            <StatusLine
+              config={config}
+              solver={SOLVER}
+              stability={state.snapshot?.stability ?? null}
+              stagedCount={stagedKeys.length}
+              onApply={() => apply({ ...config, ...staged })}
+              onDiscard={() => setStaged({})}
+            />
+            <Button className="more" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced}>
+              {showAdvanced ? "Fewer settings" : "All settings"}
+            </Button>
+          </div>
+        </aside>
+        <main className="main">
+          <ViewSwitcher label="Views" items={VIEWS} active={view} onSelect={(id) => setView(id as ViewId)} />
+          {state.error && (
+            <p className="notice" role="status" data-notice>
+              {state.error} {halted ? "Adjust the parameters and reset to continue." : ""}
+            </p>
+          )}
+          <View
+            sim={sim}
+            config={config}
+            explain={explain}
+            compare={compare}
+            provenance={provenance}
+            xtAccumulated={xtAccumulated}
+            setXtAccumulated={setXtAccumulated}
+          />
+        </main>
+      </div>
+    </div>
+  );
+}

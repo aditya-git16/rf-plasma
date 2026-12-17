@@ -1,14 +1,14 @@
 import React from "react";
-import { createRoot } from "react-dom/client";
-import "./styles.css";
-import { App } from "./App.tsx";
+import ReactDOM from "react-dom/client";
+import "katex/dist/katex.min.css";
+import "./ui/tokens.css";
+import "./ui/base.css";
+import "./figure/figure.css";
+import "./shell/shell.css";
+import { Workbench } from "./shell/Workbench.tsx";
 
-const rootEl = document.getElementById("root");
-if (!rootEl) {
-  throw new Error("Missing #root mount node");
-}
-createRoot(rootEl).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
-  </React.StrictMode>
+    <Workbench />
+  </React.StrictMode>,
 );

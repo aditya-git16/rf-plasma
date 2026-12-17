@@ -49,6 +49,7 @@
   white-space: nowrap;
   pointer-events: none;
   padding-bottom: 4px;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
 }
 
 .cbar {
