@@ -14,7 +14,7 @@ const withSnap: SimState = { ...base, snapshot: {} as DiagnosticsSnapshot };
 test("VIEW_META ids are unique and ordered as specified", () => {
   assert.deepEqual(
     VIEW_META.map((v) => v.id),
-    ["profiles", "spacetime", "phase", "energy", "convergence", "particles", "numerics"],
+    ["profiles", "spacetime", "phase", "energy", "convergence", "particles", "numerics", "reactor"],
   );
 });
 
@@ -45,4 +45,8 @@ test("space–time stays empty until an xt buffer with phases arrives", () => {
 test("data present → no empty message", () => {
   assert.equal(emptyMessage("profiles", withSnap), null);
   assert.equal(emptyMessage("phase", { ...withSnap, hist: { e: new Float32Array(8), i: new Float32Array(8) } }), null);
+});
+
+test("the reactor view waits for the first frame, like the others", () => {
+  assert.equal(VIEW_META.find((v) => v.id === "reactor")?.label, "Reactor 2D/3D");
 });

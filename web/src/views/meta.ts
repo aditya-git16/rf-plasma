@@ -1,6 +1,6 @@
 import type { SimState } from "../sim/useSimulation.ts";
 
-export type ViewId = "profiles" | "spacetime" | "phase" | "energy" | "convergence" | "particles" | "numerics";
+export type ViewId = "profiles" | "spacetime" | "phase" | "energy" | "convergence" | "particles" | "numerics" | "reactor";
 
 export interface ViewMeta {
   id: ViewId;
@@ -16,6 +16,7 @@ export const VIEW_META: ViewMeta[] = [
   { id: "convergence", label: "Convergence", needs: {} },
   { id: "particles", label: "Particles", needs: {} },
   { id: "numerics", label: "Numerics", needs: {} },
+  { id: "reactor", label: "Reactor 2D/3D", needs: {} },
 ];
 
 const WAITING = "Waiting for the first RF cycle.";

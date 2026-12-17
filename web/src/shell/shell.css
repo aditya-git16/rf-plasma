@@ -296,3 +296,59 @@
   margin-right: 4px;
   border-right: 1px solid var(--rule);
 }
+
+/* Reactor view */
+.reactor-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.cbar-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+  color: var(--mu);
+}
+.cbar-strip canvas {
+  width: 140px;
+  height: 8px;
+  image-rendering: auto;
+}
+.reactor-area {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.reactor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.reactor-canvas[data-mode="2d"] {
+  cursor: default;
+}
+.reactor-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: var(--fs-small);
+  color: var(--mu);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reactor-hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: var(--fs-small);
+  color: var(--mu2);
+  pointer-events: none;
+}
+.reactor-readout {
+  color: var(--ink);
+}

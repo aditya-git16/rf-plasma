@@ -16,13 +16,15 @@
     "markdown-it": "^15.1.0",
     "markdown-it-texmath": "^1.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "three": "^0.172.0"
   },
   "devDependencies": {
     "@types/katex": "^0.16.7",
     "@types/markdown-it": "^14.2.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.172.0",
     "@vitejs/plugin-react": "^4.3.4",
     "playwright-core": "^1.57.0",
     "typescript": "~5.9.3",
