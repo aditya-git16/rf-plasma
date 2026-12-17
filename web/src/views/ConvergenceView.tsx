@@ -42,6 +42,7 @@ export function ConvergenceView({ sim, provenance, explain }: ViewProps) {
 
   const s = mode === "counts" ? counts : relS;
   const last = s.c.length - 1;
+  const at = Math.max(0, Math.floor(last * 0.75));
 
   return (
     <div className="view">
@@ -61,8 +62,8 @@ export function ConvergenceView({ sim, provenance, explain }: ViewProps) {
             over={({ sx, sy }) =>
               last >= 0 && (
                 <>
-                  <DirectLabel x={sx.map(s.c[last]) - 14} y={sy.map(Math.max(s.e[last], yDomain[0])) + 26} tex="N_\mathrm{e}" anchor="end" />
-                  <DirectLabel x={sx.map(s.c[last]) - 14} y={sy.map(Math.max(s.i[last], yDomain[0])) - 8} tex="N_\mathrm{i}" anchor="end" />
+                  <DirectLabel x={sx.map(s.c[at]) + 8} y={sy.map(Math.max(s.e[at], yDomain[0])) + 30} tex="N_\mathrm{e}" anchor="start" />
+                  <DirectLabel x={sx.map(s.c[at]) - 8} y={sy.map(Math.max(s.i[at], yDomain[0])) - 10} tex="N_\mathrm{i}" anchor="end" />
                 </>
               )
             }
