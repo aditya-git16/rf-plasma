@@ -4,6 +4,7 @@ import { COLORBAR_PAD, ColorBar } from "../figure/ColorBar.tsx";
 import { Heatmap } from "../figure/Heatmap.tsx";
 import { GREY_LUT } from "../figure/luts.ts";
 import { Caption } from "../ui/Caption.tsx";
+import { texInt } from "../ui/format.ts";
 import { InlineTex } from "../ui/InlineTex.tsx";
 import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
 import { EmptyState } from "./EmptyState.tsx";
@@ -49,7 +50,7 @@ export function PhaseSpaceView({ sim, config, provenance, explain }: ViewProps) 
       <Caption provenance={provenance}>
         <InlineTex
           text={`Full-population $(x, v_x)$ histogram of ${sp === "e" ? "electrons" : "ions"}${
-            total !== undefined ? ` ($N = ${total}$ macro-particles)` : ""
+            total !== undefined ? ` ($N = ${texInt(total)}$ macro-particles)` : ""
           } at the latest step. Counts are shown on a logarithmic scale.`}
         />
       </Caption>

@@ -241,3 +241,42 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+/* booktabs tables */
+.numerics {
+  overflow-y: auto;
+}
+
+.booktabs {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 860px;
+  margin-bottom: 36px;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.booktabs th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--mu2);
+  font-size: var(--fs-small);
+  padding: 8px 14px 6px 0;
+  border-bottom: 0.8px solid var(--ink);
+}
+
+.booktabs td {
+  padding: 7px 14px 7px 0;
+  vertical-align: baseline;
+}
+
+.booktabs .num {
+  text-align: right;
+  padding-right: 0;
+  padding-left: 24px;
+  white-space: nowrap;
+}
+
+.booktabs.compact {
+  max-width: 560px;
+}

@@ -35,3 +35,12 @@ export function finiteExtent(a: ArrayLike<number>, fallback: [number, number] = 
   }
   return [lo, hi];
 }
+
+/** An integer as TeX with thin-space thousands grouping, e.g. 71\,265\,171. */
+export function texInt(v: number): string {
+  if (!Number.isFinite(v)) return "\\text{—}";
+  const s = Math.round(Math.abs(v))
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, "\\,");
+  return v < 0 ? `-${s}` : s;
+}

@@ -38,3 +38,12 @@ test("finiteExtent widens a degenerate range", () => {
   const [lo0, hi0] = finiteExtent([0, 0]);
   assert.ok(lo0 < 0 && hi0 > 0);
 });
+
+import { texInt } from "./format.ts";
+
+test("texInt groups thousands with thin spaces", () => {
+  assert.equal(texInt(71265171), "71\\,265\\,171");
+  assert.equal(texInt(999), "999");
+  assert.equal(texInt(-12000), "-12\\,000");
+  assert.equal(texInt(NaN), "\\text{—}");
+});

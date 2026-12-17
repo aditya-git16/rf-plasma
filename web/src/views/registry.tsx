@@ -1,5 +1,8 @@
 import type { FC } from "react";
 import { VIEW_META, type ViewId, type ViewMeta } from "./meta.ts";
+import { ConvergenceView } from "./ConvergenceView.tsx";
+import { EnergyView } from "./EnergyView.tsx";
+import { NumericsView } from "./NumericsView.tsx";
 import { PhaseSpaceView } from "./PhaseSpaceView.tsx";
 import { ProfilesView } from "./ProfilesView.tsx";
 import { SpaceTimeView } from "./SpaceTimeView.tsx";
@@ -13,10 +16,10 @@ const COMPONENTS: Record<ViewId, FC<ViewProps>> = {
   profiles: ProfilesView,
   spacetime: SpaceTimeView,
   phase: PhaseSpaceView,
-  energy: NotPorted,
-  convergence: NotPorted,
+  energy: EnergyView,
+  convergence: ConvergenceView,
   particles: NotPorted,
-  numerics: NotPorted,
+  numerics: NumericsView,
 };
 
 export interface ViewDef extends ViewMeta {
