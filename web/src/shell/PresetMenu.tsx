@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PRESETS, type Preset } from "../model/presets.ts";
 
-/** Case name in the top bar; opens a plain list of presets with their provenance. */
-export function PresetMenu({ caseName, onPick }: { caseName: string; onPick(p: Preset): void }) {
+/** "Presets" link in the parameter column; opens a plain list of presets with their provenance. */
+export function PresetMenu({ onPick }: { onPick(p: Preset): void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -22,11 +22,11 @@ export function PresetMenu({ caseName, onPick }: { caseName: string; onPick(p: P
 
   return (
     <div className="menu" ref={ref}>
-      <button type="button" className="case" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        {caseName}
+      <button type="button" className="more" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-action="presets">
+        Presets
       </button>
       {open && (
-        <div className="menu-list" role="menu">
+        <div className="menu-list up" role="menu">
           {PRESETS.map((p) => (
             <button
               key={p.id}

@@ -8,12 +8,14 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
 - **Browser workbench (`web/`):** a minimal, paper-style interface with one figure at a time, typeset in Computer Modern (KaTeX). It has eight views:
   - axial profiles ($n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$), with Brinkmann sheaths. "Instantaneous" shows a labelled mean over the last $0.05\,T$ of streamed frames by default (Raw shows a single frame), and "Averaged" shows the multi-cycle average;
   - space–time $(x, t/T)$ maps of $n_\mathrm{e}$, $\phi$, $S_\mathrm{iz}$ and $\bar\varepsilon_\mathrm{e}$;
-  - full-population $(x, v_x)$ phase space;
+  - full-population $(x, v_x)$ phase space, by default as a Gaussian-kernel density estimate ($\sigma = 1.5$ bins, total count conserved); "Bins" shows the raw histogram;
   - EEPF/EEDF and electrode IFEDs;
   - per-cycle convergence;
   - sampled particles;
   - a table of the numerical heuristics;
-  - Reactor 2D/3D: a three.js illustration of the electrodes, RF source, $n_\mathrm{e}(x)$, sheath edges and sampled particles. The model is 1D; this scene only extrudes the 1D solution across finite discs and is not a 2D/3D simulation. three.js loads only when this view opens.
+  - Reactor 2D/3D: a three.js illustration showing the electrodes and circuit, a volume coloured by $n_\mathrm{e}(x)$, sheath slabs from the Brinkmann widths, sampled electrons, and sampled ions with a line of length $v_x \cdot 10\,T$. The 2D mode is a cross-section band of the same data. Everything drawn along $x$ is simulation output. The disc radius and the positions across the disc are illustrative: the model is 1D, and this is not a 2D/3D simulation. three.js loads only when this view opens.
+
+  Heatmaps are rendered at the display's pixel resolution. Presets open from the parameter column.
 
   Species colours are electrons `#0072B2` and ions `#D55E00` (Okabe–Ito). Maps use viridis for $n_\mathrm{e}$, $S_\mathrm{iz}$ and $\bar\varepsilon$, inferno for phase space, and a blue–white–red scale centred on zero for $\phi$. Every line plot has a legend.
 

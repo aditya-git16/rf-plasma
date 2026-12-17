@@ -1,8 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import type { SavedRunExport, SimulationConfig } from "../types/sim.ts";
 import { EDUPIC_PLANAR } from "../model/solver.ts";
-import { PRESETS, REFERENCE_CONFIG } from "../model/presets.ts";
-import { sameCase } from "../model/validity.ts";
+import { REFERENCE_CONFIG } from "../model/presets.ts";
 import type { SimulationClient } from "../sim/client.ts";
 import { createWorkerClient } from "../sim/workerClient.ts";
 import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
@@ -70,8 +69,6 @@ function Lab({ client }: { client: SimulationClient }) {
   }, [sim, def, xtAccumulated]);
 
   const stagedKeys = (Object.keys(staged) as (keyof SimulationConfig)[]).filter((k) => staged[k] !== config[k]);
-  const preset = PRESETS.find((p) => sameCase(p.config, config));
-  const caseName = preset ? preset.name : `Custom case, ${config.voltage_v} V, ${config.pressure_pa} Pa`;
   const halted = state.snapshot?.status.kind.startsWith("halted") ?? false;
 
   const apply = (next: SimulationConfig) => {
@@ -106,10 +103,7 @@ function Lab({ client }: { client: SimulationClient }) {
     <div className="wb">
       <TopBar
         left={
-          <>
-            <span className="name">RF Plasma Lab</span>
-            <PresetMenu caseName={caseName} onPick={(p) => setStaged({ ...p.config })} />
-          </>
+<span className="name">RF Plasma Lab</span>
         }
         right={
           <>
@@ -173,9 +167,12 @@ function Lab({ client }: { client: SimulationClient }) {
               onApply={() => apply({ ...config, ...staged })}
               onDiscard={() => setStaged({})}
             />
-            <Button className="more" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced}>
-              {showAdvanced ? "Fewer settings" : "All settings"}
-            </Button>
+            <div className="param-links">
+              <Button className="more" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced}>
+                {showAdvanced ? "Fewer settings" : "All settings"}
+              </Button>
+              <PresetMenu onPick={(p) => setStaged({ ...p.config })} />
+            </div>
           </div>
         </aside>
         <main className="main">

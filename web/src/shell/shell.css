@@ -5,15 +5,6 @@
   min-height: 620px;
 }
 
-.topbar .case {
-  color: var(--mu2);
-  text-align: left;
-}
-
-.topbar .case:hover {
-  color: var(--ink);
-}
-
 .topbar .meta {
   color: var(--mu2);
   font-variant-numeric: tabular-nums;
@@ -351,4 +342,34 @@
 }
 .reactor-readout {
   color: var(--ink);
+}
+
+.sub-toggle.last {
+  border-right: 0;
+  padding-right: 0;
+  margin-right: 0;
+}
+
+.param-links {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+}
+
+/* The presets list opens upwards from the foot of the parameter column. */
+.menu-list.up {
+  top: auto;
+  bottom: calc(100% + 8px);
+  min-width: 320px;
+}
+
+.reactor-label.region {
+  color: var(--ink);
+}
+
+.reactor-label.start {
+  transform: translate(0, -100%);
+}
+.reactor-label.end {
+  transform: translate(-100%, -100%);
 }

@@ -3,3 +3,5 @@
 /web/dist/
 /web/src/pkg/
 /.superpowers/
+/validation/ion_motion/target/
+/validation/ion_motion/Cargo.lock

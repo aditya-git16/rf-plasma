@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ColorBarStrip } from "./ColorBarStrip.tsx";
-import { createReactorScene, type ReactorMode, type ReactorScene } from "./scene.ts";
+import { createReactorScene, ION_LINE_PERIODS, type ReactorMode, type ReactorScene, type SceneLabel } from "./scene.ts";
 import { Legend } from "../../figure/Legend.tsx";
 import { SPECIES } from "../../figure/luts.ts";
 import { useLiveFrame } from "../../sim/useLiveFrame.ts";
@@ -15,6 +15,9 @@ const LABELS: Record<string, string> = {
   powered: "powered electrode",
   grounded: "grounded electrode",
   source: "RF source",
+  "sheath-p": "sheath",
+  "sheath-g": "sheath",
+  bulk: "bulk plasma",
 };
 
 export default function ReactorView({ sim, config, provenance }: ViewProps) {
@@ -26,7 +29,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
   const [mode, setMode] = useState<ReactorMode>("3d");
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  const [labels, setLabels] = useState<{ id: string; x: number; y: number; visible: boolean }[]>([]);
+  const [labels, setLabels] = useState<SceneLabel[]>([]);
   const [neMax, setNeMax] = useState(0);
   const { frame } = useLiveFrame(sim, 30);
 
@@ -34,7 +37,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
     const canvas = canvasRef.current;
     const box = boxRef.current;
     if (!canvas || !box) return;
-    const s = createReactorScene(canvas, gapMm);
+    const s = createReactorScene(canvas, gapMm, 1 / config.frequency_hz);
     if (!s) {
       setFailed(true);
       return;
@@ -50,7 +53,8 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
       s.dispose();
       sceneRef.current = null;
     };
-  }, [gapMm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gapMm, config.frequency_hz]);
 
   useEffect(() => sceneRef.current?.setMode(mode), [mode]);
 
@@ -87,7 +91,8 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
             items={[
               { tex: "\\mathrm{e^-}", word: "electrons (sample)", color: SPECIES.electron, marker: true },
               { tex: "\\mathrm{Ar^+}", word: "ions (sample)", color: SPECIES.ion, marker: true },
-              { tex: "s", word: "sheath edge", color: "#111", dash: "dashed" },
+              { tex: `v_x \\cdot ${ION_LINE_PERIODS}T`, word: "ion path at its current speed", color: SPECIES.ion },
+              { tex: "s", word: "sheath (Brinkmann edge)", color: "#111", dash: "dashed" },
             ]}
           />
           <ColorBarStrip max={neMax} />
@@ -103,7 +108,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
             {labels.map(
               (l) =>
                 l.visible && (
-                  <span key={l.id} className="reactor-label" style={{ left: l.x, top: l.y }}>
+                  <span key={l.id} className={`reactor-label ${l.id.startsWith("sheath") || l.id === "bulk" ? "region" : ""} ${l.align ?? ""}`} style={{ left: l.x, top: l.y }}>
                     {LABELS[l.id]}
                   </span>
                 ),
@@ -114,7 +119,7 @@ export default function ReactorView({ sim, config, provenance }: ViewProps) {
       </div>
       <Caption provenance={provenance}>
         <InlineTex
-          text={`The model is one-dimensional: plane-parallel, infinite electrodes; nothing varies across the disc. This scene extrudes the 1D solution for illustration (disc radius drawn as $2L$). Colour shows electron density, not light emission; points are the sampled macro-particles placed at their computed $x$, spread across the disc at random.`}
+          text={`What is computed: everything along $x$, the gap direction. That includes the electron density $n_\\mathrm{e}(x)$ (colour), the sheath width from the Brinkmann criterion (shaded slabs, dashed edges) and each sampled particle's $x$ and $v_x$. Each ion line shows how far that ion would travel in $${ION_LINE_PERIODS}$ RF periods at its current $v_x$. Ions are about $7\\times10^4$ times heavier than electrons and respond only to the cycle-averaged field, so bulk ions move about $20\\,\\mu\\mathrm{m}$ per period and only sheath ions move visibly. What is not computed: the model is one-dimensional, with infinite electrodes. The disc radius (drawn as $2L$) and the particles' positions across the disc are for illustration only. Colour shows density, not light emission.`}
         />
       </Caption>
     </div>

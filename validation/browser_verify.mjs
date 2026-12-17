@@ -130,6 +130,29 @@ try {
     await page.click('[data-action="short-mean"]');
   });
 
+  await check("5b", "phase space: smoothed density by default with the kernel stated; Bins shows raw counts", async () => {
+    await page.click('.switcher:not(.secondary) [data-view="phase"]');
+    await page.waitForTimeout(1200);
+    const sm = await page.locator(".caption").first().innerText();
+    assert(/Gaussian kernel/.test(sm) && /conserves the total count/.test(sm), `caption: ${sm}`);
+    // The canvas is rendered at display resolution, not at the 160 x 96 bin size.
+    const w = await page.locator("canvas.fig-heat").evaluate((c) => c.width);
+    assert(w > 400, `heatmap canvas only ${w} px wide`);
+    await page.click('[data-action="bins"]');
+    await page.waitForTimeout(600);
+    const raw = await page.locator(".caption").first().innerText();
+    assert(!/Gaussian/.test(raw), `bins caption still mentions smoothing: ${raw}`);
+    await page.click('[data-action="smoothed"]');
+    await page.click('.switcher:not(.secondary) [data-view="profiles"]');
+  });
+
+  await check("5c", "presets open from the parameter column; the top bar carries no case name", async () => {
+    assert((await page.locator(".topbar").innerText()).includes("eduPIC reference") === false, "case name still in the top bar");
+    await page.click('[data-action="presets"]');
+    assert((await page.locator("[data-preset]").count()) >= 2, "preset list did not open");
+    await page.keyboard.press("Escape");
+  });
+
   await check(5, "averaging: Averaged toggle shows averaged data with the window in cycles", async () => {
     await page.click("button:text-is('Averaged')");
     await page.waitForTimeout(1500);
@@ -221,7 +244,11 @@ try {
     const shot2 = await page.locator(".reactor-area").screenshot({ path: `${OUT_DIR}/reactor-2d.png` });
     // A blank white canvas compresses to a few kB; a drawn scene does not.
     assert(shot3.length > 20000 && shot2.length > 20000, `canvas looks blank: 3d ${shot3.length} B, 2d ${shot2.length} B`);
-    assert((await page.locator(".reactor-label").count()) === 3, "electrode/source labels missing");
+    const labels = await page.locator(".reactor-label").allInnerTexts();
+    for (const want of ["powered electrode", "grounded electrode", "bulk plasma", "sheath"]) {
+      assert(labels.includes(want), `label "${want}" missing; have ${labels.join(", ")}`);
+    }
+    assert((await page.locator("ul.legend [data-legend]").count()) >= 4, "reactor legend incomplete");
     const cap = await page.locator(".caption").first().innerText();
     assert(/one-dimensional/.test(cap) && /not light emission/.test(cap), `caption: ${cap}`);
   });
