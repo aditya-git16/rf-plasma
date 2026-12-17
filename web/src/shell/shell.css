@@ -199,3 +199,45 @@
     flex: none;
   }
 }
+
+/* phase scrubber */
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--fs-small);
+  color: var(--mu2);
+}
+
+.scrub input[type="range"] {
+  flex: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 11px;
+  background: linear-gradient(#cfcfcf, #cfcfcf) center / 100% 1px no-repeat;
+  margin: 0;
+}
+
+.scrub input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1px;
+  height: 11px;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px transparent;
+}
+
+.scrub input[type="range"]::-moz-range-thumb {
+  width: 1px;
+  height: 11px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

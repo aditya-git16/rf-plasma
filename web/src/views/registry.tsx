@@ -1,6 +1,8 @@
 import type { FC } from "react";
 import { VIEW_META, type ViewId, type ViewMeta } from "./meta.ts";
+import { PhaseSpaceView } from "./PhaseSpaceView.tsx";
 import { ProfilesView } from "./ProfilesView.tsx";
+import { SpaceTimeView } from "./SpaceTimeView.tsx";
 import type { ViewProps } from "./types.ts";
 
 function NotPorted() {
@@ -9,8 +11,8 @@ function NotPorted() {
 
 const COMPONENTS: Record<ViewId, FC<ViewProps>> = {
   profiles: ProfilesView,
-  spacetime: NotPorted,
-  phase: NotPorted,
+  spacetime: SpaceTimeView,
+  phase: PhaseSpaceView,
   energy: NotPorted,
   convergence: NotPorted,
   particles: NotPorted,
