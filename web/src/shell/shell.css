@@ -48,7 +48,7 @@
 
 .param-col .more {
   margin-top: 14px;
-  border-bottom: 1px solid #cfcfcf;
+  border-bottom: 1px solid var(--hair);
   padding-bottom: 1px;
 }
 
@@ -158,6 +158,7 @@
   .wb {
     height: auto;
     min-height: 100vh;
+    grid-template-rows: auto 1fr;
   }
 
   .topbar {
@@ -220,7 +221,7 @@
   appearance: none;
   -webkit-appearance: none;
   height: 11px;
-  background: linear-gradient(#cfcfcf, #cfcfcf) center / 100% 1px no-repeat;
+  background: linear-gradient(var(--hair), var(--hair)) center / 100% 1px no-repeat;
   margin: 0;
 }
 

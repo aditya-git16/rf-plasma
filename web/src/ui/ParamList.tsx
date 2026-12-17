@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { SimulationConfig } from "../types/sim.ts";
-import { parseParamInput, type ParamSpec, type Section } from "../model/params.ts";
+import { paramTex, parseParamInput, type ParamSpec, type Section } from "../model/params.ts";
 import { Tex } from "./Tex.tsx";
-import { texQuantity } from "./format.ts";
 
 const TITLES: Record<Section, string> = {
   discharge: "Discharge",
@@ -128,7 +127,7 @@ function ParamRow({
               setEditing(true);
             }}
           >
-            <Tex tex={texQuantity(shown, spec.unitTex, spec.sig)} />
+            <Tex tex={paramTex(spec, value)} />
           </button>
         )}
       </div>

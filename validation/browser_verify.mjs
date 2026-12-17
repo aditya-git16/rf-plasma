@@ -1,264 +1,211 @@
+// End-to-end check of the web interface against a production build (vite preview).
+// Usage: cd web && npm run build && node ../validation/browser_verify.mjs
+// Screenshots go to /tmp/rf-plasma-lab-validation. Exit code 0 only if every check passes.
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { chromium } from "../web/node_modules/playwright-core/index.mjs";
 
-const PROJECT_ROOT = path.resolve(import.meta.dirname, "..");
-const WEB_DIR = path.join(PROJECT_ROOT, "web");
+const WEB_DIR = path.resolve(import.meta.dirname, "..", "web");
 const OUT_DIR = "/tmp/rf-plasma-lab-validation";
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const URL = "http://localhost:4173/";
+const VIEWS = ["profiles", "spacetime", "phase", "energy", "convergence", "particles", "numerics"];
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-
-function waitForServer(proc) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Vite preview startup timeout")), 15000);
-    const onData = (chunk) => {
-      const text = chunk.toString();
-      if (text.includes("4173") || text.includes("Local:")) {
-        clearTimeout(timer);
-        resolve();
-      }
-    };
-    proc.stdout.on("data", onData);
-    proc.stderr.on("data", onData);
-    proc.on("exit", (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Vite preview exited early with code ${code}`));
-    });
-  });
-}
-
-async function main() {
-  const preview = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort"], {
-    cwd: WEB_DIR,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-
-  let browser;
+let failed = 0;
+async function check(n, name, fn) {
   try {
-    await waitForServer(preview);
-    browser = await chromium.launch({
-      executablePath: CHROME_PATH,
-      headless: true,
-    });
-    const context = await browser.newContext({
-      acceptDownloads: true,
-      viewport: { width: 1440, height: 900 },
-    });
-    const page = await context.newPage();
-
-    const errors = [];
-    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
-    });
-
-    await page.goto("http://localhost:4173", { waitUntil: "networkidle" });
-    await page.waitForSelector(".reactor-hero");
-    await page.waitForSelector(".readout-strip");
-
-    // 1. Fast-forward to >= 2.2 cycles at Max speed, then record 60fps cycle at 3s speed
-    await page.getByRole("button", { name: "Begin Accum." }).click();
-    await page.locator('button[data-speed="max"]').click();
-    await page.getByRole("button", { name: "Run / Resume" }).click();
-    await page.waitForFunction(
-      () => {
-        const clk = document.querySelector(".header-clock")?.textContent ?? "";
-        const m = clk.match(/([0-9.]+)\s*cyc/);
-        return m && parseFloat(m[1]) >= 2.2;
-      },
-      null,
-      { timeout: 25000 }
-    );
-    await page.locator('button[data-speed="3s"]').click();
-    await page.waitForTimeout(3200);
-    await page.getByRole("button", { name: "Pause" }).click();
-    await page.getByRole("button", { name: "Run / Resume" }).waitFor({ state: "visible", timeout: 5000 });
-
-    const framesAttr = await page.locator(".reactor-hero").getAttribute("data-frames");
-    const framesCount = Number(framesAttr ?? "0");
-    if (!(framesCount >= 60)) {
-      throw new Error(`Expected data-frames >= 60 after 3s run, got ${framesCount}`);
-    }
-
-    const profileCanvases = await page.locator(".profiles-stack canvas.fast-plot-canvas").count();
-    if (profileCanvases !== 3) {
-      throw new Error(`Expected 3 FastProfilePlot canvases, got ${profileCanvases}`);
-    }
-
-    // 2. Scrubbing paused cycle to two opposite RF phases (t/T ~ 0.08 vs t/T ~ 0.50) and capture hero
-    const scrubber = page.locator(".scrubber-canvas");
-    const box = await scrubber.boundingBox();
-    if (!box) throw new Error("Missing scrubber boundingBox");
-
-    // Waveform plot area has padL = 42, padR = 12
-    const plotLeft = box.x + 42;
-    const plotW = Math.max(40, box.width - 42 - 12);
-
-    await page.mouse.click(plotLeft + plotW * 0.08, box.y + box.height * 0.5);
-    await page.waitForSelector(".replay-banner");
-    const bannerA = await page.locator(".replay-banner").innerText();
-    await page.waitForTimeout(100);
-    await page.screenshot({ path: path.join(OUT_DIR, "hero_phase_a.png") });
-
-    await page.mouse.click(plotLeft + plotW * 0.50, box.y + box.height * 0.5);
-    await page.waitForTimeout(100);
-    const bannerB = await page.locator(".replay-banner").innerText();
-    if (bannerA === bannerB) {
-      throw new Error(`Expected replay banner to update on scrub: "${bannerA}" vs "${bannerB}"`);
-    }
-    await page.screenshot({ path: path.join(OUT_DIR, "hero_phase_b.png") });
-
-    await page.getByRole("button", { name: "Return to live" }).click();
-    await page.waitForFunction(() => !document.querySelector(".replay-banner"));
-
-    // 2b. Capture scrolled Profiles view with typeset plot captions
-    await page.locator(".analysis-panel").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(120);
-    await page.screenshot({ path: path.join(OUT_DIR, "profiles.png") });
-
-    // 3. Space-time tab: 4 heatmap canvases
-    await page.getByRole("tab", { name: "Space–time" }).click();
-    await page.waitForFunction(() => document.querySelectorAll(".xt-grid canvas").length === 4, null, {
-      timeout: 5000,
-    });
-    await page.locator(".analysis-panel").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(OUT_DIR, "spacetime.png") });
-
-    // 4. Phase space tab: 2 full-population 2D histogram canvases
-    await page.getByRole("tab", { name: "Phase space" }).click();
-    await page.waitForFunction(() => document.querySelectorAll(".phase-grid canvas").length === 2, null, {
-      timeout: 5000,
-    });
-    await page.locator(".analysis-panel").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(OUT_DIR, "phasespace.png") });
-
-    // 5. Energy tab: EEPF/EEDF & IFED
-    await page.getByRole("tab", { name: "Energy" }).click();
-    await page.waitForSelector("text=Central EEPF");
-    await page.locator(".analysis-panel").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(100);
-    await page.screenshot({ path: path.join(OUT_DIR, "energy.png") });
-
-    // 6. Convergence & Numerics tabs
-    await page.getByRole("tab", { name: "Convergence" }).click();
-    await page.waitForSelector("text=Per-cycle relative population change");
-    await page.getByRole("tab", { name: "Numerics" }).click();
-    await page.waitForSelector("text=Resolution heuristics");
-    await page.getByRole("tab", { name: "Profiles" }).click();
-
-    // 7. Data & Compare dialog: Checkpoint save/restore + Results export + Compare overlay
-    await page.getByRole("button", { name: /Data & Compare/ }).click();
-    const [ckptDownload] = await Promise.all([
-      page.waitForEvent("download"),
-      page.getByRole("button", { name: "Save Checkpoint" }).click(),
-    ]);
-    const ckptPath = path.join(OUT_DIR, "ui_checkpoint.json");
-    await ckptDownload.saveAs(ckptPath);
-
-    const [resDownload] = await Promise.all([
-      page.waitForEvent("download"),
-      page.getByRole("button", { name: "Export Results JSON" }).click(),
-    ]);
-    const resPath = path.join(OUT_DIR, "ui_results.json");
-    await resDownload.saveAs(resPath);
-    await page.getByRole("button", { name: "Close" }).click();
-
-    // Dirty edit check
-    await page.locator("#inp-voltage").fill("300");
-    await page.waitForSelector("text=Edited settings differ from the active run");
-    const runDisabled = await page.getByRole("button", { name: "Run / Resume" }).isDisabled();
-    if (!runDisabled) {
-      throw new Error("Expected Run button to be disabled while edited parameters are unapplied");
-    }
-    await page.getByRole("button", { name: "Apply & Start New Run" }).click();
-
-    // Restore checkpoint
-    const ckptJson = JSON.parse(fs.readFileSync(ckptPath, "utf8"));
-    await page.getByRole("button", { name: /Data & Compare/ }).click();
-    await page.getByLabel("Restore checkpoint JSON").setInputFiles(ckptPath);
-    await page.waitForFunction(
-      (expectedCycles) =>
-        document.querySelector(".header-clock")?.textContent?.includes(expectedCycles.toFixed(2)),
-      ckptJson.step_total / ckptJson.config.n_steps_per_cycle,
-      { timeout: 10000 }
-    );
-
-    await page.getByRole("button", { name: /Data & Compare/ }).click();
-    await page.getByLabel("Load saved run results JSON for comparison").setInputFiles(resPath);
-    await page.waitForSelector("text=Loaded overlays");
-    await page.getByRole("button", { name: "Close" }).click();
-
-    // 8. Theory page, KaTeX & CCP schematic/circuit SVG screenshots
-    await page.getByRole("button", { name: "Theory" }).click();
-    await page.waitForSelector("text=Capacitively Coupled Argon Plasma");
-    const katexCount = await page.locator(".katex").count();
-    if (katexCount < 15) {
-      throw new Error(`Expected KaTeX-rendered formulas on Theory page, found ${katexCount}`);
-    }
-    const theoryFigs = await page.locator(".theory-figure svg").count();
-    if (theoryFigs !== 2) {
-      throw new Error(`Expected 2 schematic SVG figures in Theory page, found ${theoryFigs}`);
-    }
-    await page.screenshot({ path: path.join(OUT_DIR, "theory.png") });
-    await page.locator(".theory-figure").first().evaluate((el) => {
-      el.scrollIntoView({ block: "center" });
-    });
-    await page.waitForTimeout(100);
-    await page.screenshot({ path: path.join(OUT_DIR, "theory_diagrams.png") });
-    await page.getByRole("button", { name: "Back to simulation" }).click();
-
-    // 9. Invalid input & resource-limit alert checks
-    await page.locator("#inp-pressure").fill("-5");
-    await page.getByRole("button", { name: "Apply & Start New Run" }).click();
-    await page.waitForSelector('[role="alert"]');
-    const invalidAlert = await page.locator('[role="alert"]').innerText();
-    if (!invalidAlert.includes("Argon pressure")) {
-      throw new Error(`Unexpected invalid input error text: ${invalidAlert}`);
-    }
-
-    await page.getByRole("button", { name: "Defaults" }).click();
-    await page.locator('button[data-speed="max"]').click();
-    await page.locator('summary:has-text("Advanced numerical settings")').click();
-    await page.locator("#inp-voltage").fill("650");
-    await page.locator("#inp-pressure").fill("30");
-    await page.locator("#inp-ninit").fill("500");
-    await page.locator("#inp-maxp").fill("540");
-    await page.getByRole("button", { name: "Apply & Start New Run" }).click();
-    await page.getByRole("button", { name: "Run / Resume" }).click();
-    await page.waitForSelector('[role="alert"]', { timeout: 15000 });
-    const limitAlert = await page.locator('[role="alert"]').innerText();
-    if (!limitAlert.includes("resource limit")) {
-      throw new Error(`Expected resource limit alert, got: ${limitAlert}`);
-    }
-
-    if (errors.length > 0) {
-      throw new Error(`Browser console/page errors:\n${errors.join("\n")}`);
-    }
-
-    console.log(
-      JSON.stringify({
-        ui_smoke: "PASSED",
-        data_frames: framesCount,
-        replay_verified: true,
-        spacetime_canvases: 4,
-        phase_canvases: 2,
-        checkpoint_restored_step: ckptJson.step_total,
-        katex_formulas_rendered: katexCount,
-        invalid_alert_verified: true,
-        resource_limit_alert_verified: true,
-      })
-    );
-  } finally {
-    if (browser) await browser.close();
-    preview.kill("SIGTERM");
+    await fn();
+    console.log(`ok   ${n}. ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${n}. ${name}\n     ${String(e.message ?? e).split("\n")[0]}`);
   }
 }
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+function startPreview() {
+  const proc = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort"], { cwd: WEB_DIR, stdio: ["ignore", "pipe", "pipe"] });
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("vite preview did not start")), 15000);
+    const on = (b) => {
+      if (String(b).includes("4173")) {
+        clearTimeout(t);
+        resolve(proc);
+      }
+    };
+    proc.stdout.on("data", on);
+    proc.stderr.on("data", on);
+    proc.on("exit", (c) => reject(new Error(`vite preview exited (${c})`)));
+  });
+}
+
+const cycle = (page) => page.locator("[data-cycle]").getAttribute("data-cycle").then(Number);
+const stepTotal = (page) => page.locator("[data-step]").getAttribute("data-step").then(Number);
+
+async function editParam(page, key, value) {
+  await page.click(`[data-param="${key}"] button`);
+  const input = page.locator(`[data-param="${key}"] input`);
+  await input.fill(value);
+  await input.press("Enter");
+}
+
+const preview = await startPreview();
+const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+try {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(URL, { waitUntil: "networkidle" });
+  await page.waitForSelector("[data-cycle]");
+
+  await check(1, "loads without errors; parameter values typeset", async () => {
+    const n = await page.locator(".param-col .katex").count();
+    assert(n > 10, `only ${n} KaTeX nodes in the parameter column`);
+    assert(errors.length === 0, errors.join("; "));
+  });
+
+  await check(2, "Run at Max reaches cycle 2; Step advances while paused", async () => {
+    await page.click('[data-speed="max"]');
+    await page.click('[data-action="run"]');
+    await page.waitForFunction(() => Number(document.querySelector("[data-cycle]")?.getAttribute("data-cycle")) >= 2, null, {
+      timeout: 20000,
+    });
+    await page.click('[data-action="run"]'); // pause
+    await page.waitForTimeout(600);
+    const before = await stepTotal(page);
+    await page.click('[data-action="step"]');
+    await page.waitForFunction((b) => Number(document.querySelector("[data-step]")?.getAttribute("data-step")) > b, before, {
+      timeout: 5000,
+    });
+  });
+
+  await check(3, "every view draws a figure once data exists", async () => {
+    await page.click('[data-action="run"]');
+    await page.waitForTimeout(2500);
+    for (const id of VIEWS) {
+      await page.click(`.switcher:not(.secondary) [data-view="${id}"]`);
+      if (id === "energy" && (await page.locator('[data-action="start-averaging"]').count())) {
+        await page.click('[data-action="start-averaging"]');
+      }
+      await page.waitForTimeout(id === "energy" ? 3000 : 900);
+      const empty = await page.locator(".empty").count();
+      const drawn = id === "numerics" ? await page.locator("table.booktabs").count() : await page.locator(".figure-area svg, .figure-area canvas").count();
+      await page.screenshot({ path: `${OUT_DIR}/view-${id}.png` });
+      assert(drawn > 0 && empty === 0, `view ${id}: drawn=${drawn}, empty=${empty}`);
+    }
+  });
+
+  await check(4, "parameter edits stage; invalid input is rejected inline", async () => {
+    await page.click('.switcher:not(.secondary) [data-view="profiles"]');
+    await editParam(page, "voltage_v", "300");
+    await page.waitForSelector('[data-action="apply"]', { timeout: 2000 });
+    assert((await page.locator('[data-param="voltage_v"].staged').count()) === 1, "voltage row not marked staged");
+    await editParam(page, "pressure_pa", "-5");
+    assert((await page.locator('[data-param="pressure_pa"] + [role="alert"]').count()) === 1, "no inline error for -5");
+    assert((await page.locator('[data-param="pressure_pa"].staged').count()) === 0, "invalid pressure was staged");
+    await page.locator('[data-param="pressure_pa"] input').press("Escape");
+    await page.click("text=Discard");
+  });
+
+  await check(5, "averaging: Averaged toggle shows averaged data with the window in cycles", async () => {
+    await page.click("button:text-is('Averaged')");
+    await page.waitForTimeout(1500);
+    const cap = await page.locator(".caption").first().innerText();
+    assert(/averaged over/i.test(cap) && /RF cycles?/i.test(cap), `caption: ${cap}`);
+    assert((await page.locator('[data-series="a"]').count()) > 0, "no averaged series drawn");
+  });
+
+  await check(6, "export results and load them for comparison", async () => {
+    await page.click('[data-action="export-menu"]');
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="export-results"]')]);
+    const file = path.join(OUT_DIR, "results.json");
+    await dl.saveAs(file);
+    const json = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert(json.export_format === "rf-plasma-lab.results.v1", `format ${json.export_format}`);
+    const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click('[data-action="compare"]')]);
+    await fc.setFiles(file);
+    await page.waitForSelector('[data-series="compare-a"]', { timeout: 3000 });
+    const stroke = await page.locator('[data-series="compare-a"]').first().getAttribute("stroke");
+    assert(stroke === "#9a9a9a", `compare stroke ${stroke}`);
+    await page.screenshot({ path: `${OUT_DIR}/compare.png` });
+    await page.click('[data-action="clear-compare"]');
+  });
+
+  await check("6b", "a saved checkpoint restores the run at its step", async () => {
+    await page.click('[data-action="run"]'); // pause so the saved step is stable
+    await page.waitForTimeout(600);
+    await page.click('[data-action="export-menu"]');
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="save-checkpoint"]')]);
+    const file = path.join(OUT_DIR, "checkpoint.json");
+    await dl.saveAs(file);
+    const saved = await stepTotal(page);
+    await page.click('[data-action="reset"]');
+    await page.waitForFunction(() => Number(document.querySelector("[data-step]")?.getAttribute("data-step")) === 0, null, { timeout: 5000 });
+    await page.click('[data-action="export-menu"]');
+    const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click('[data-action="restore-checkpoint"]')]);
+    await fc.setFiles(file);
+    await page.waitForFunction((s) => Number(document.querySelector("[data-step]")?.getAttribute("data-step")) === s, saved, { timeout: 8000 });
+    await page.click('[data-action="run"]'); // resume for the following checks
+  });
+
+  await check(7, "Explain adds narration; ?explain=1 starts with it on", async () => {
+    await page.click('[data-action="explain"]');
+    await page.waitForSelector(".explain p", { timeout: 2000 });
+    await page.click('[data-action="explain"]');
+    const p2 = await ctx.newPage();
+    await p2.goto(`${URL}?explain=1`, { waitUntil: "networkidle" });
+    await p2.waitForSelector(".explain p", { timeout: 4000 });
+    await p2.close();
+  });
+
+  await check(8, "Theory renders equation numbers and evaluated values", async () => {
+    await page.click('[data-action="theory"]');
+    await page.waitForSelector(".paper .katex");
+    const text = await page.locator(".paper").innerText();
+    assert(text.includes("(1.1)"), "no (1.1)");
+    assert(text.includes("2.069"), "no evaluated n_g = 2.069");
+    await page.screenshot({ path: `${OUT_DIR}/theory.png` });
+    await page.click('[data-action="back"]');
+    await page.waitForSelector("[data-cycle]");
+  });
+
+  await check(9, "a particle cap that is too low halts the run with one sentence; Run disabled", async () => {
+    await page.click("button:text-is('All settings')");
+    await editParam(page, "max_particles", "1200");
+    await page.click('[data-action="apply"]');
+    // Apply and reset stops the run; start it again once the reset has landed.
+    await page.waitForFunction(() => document.querySelector('[data-action="run"]')?.textContent === "Run", null, { timeout: 5000 });
+    await page.click('[data-action="run"]');
+    await page.waitForSelector("[data-notice]", { timeout: 20000 });
+    assert(await page.locator('[data-action="run"]').isDisabled(), "Run is still enabled after halt");
+    await page.screenshot({ path: `${OUT_DIR}/halted.png` });
+  });
+
+  await check(10, "800 px: no horizontal scroll, parameter column collapsed", async () => {
+    const p3 = await ctx.newPage();
+    await p3.setViewportSize({ width: 800, height: 900 });
+    await p3.goto(URL, { waitUntil: "networkidle" });
+    await p3.waitForTimeout(1500);
+    const over = await p3.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert(over <= 0, `horizontal overflow ${over}px`);
+    assert((await p3.locator('.params-toggle[aria-expanded="false"]').isVisible()) === true, "parameter toggle not shown collapsed");
+    await p3.screenshot({ path: `${OUT_DIR}/narrow.png` });
+    await p3.close();
+  });
+
+  if (errors.length) {
+    failed++;
+    console.log(`FAIL console/page errors during the run:\n     ${errors.join("\n     ")}`);
+  }
+} finally {
+  await browser.close();
+  preview.kill();
+}
+console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
+process.exit(failed ? 1 : 0);

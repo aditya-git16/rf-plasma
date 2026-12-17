@@ -1,4 +1,5 @@
 import type { SimulationConfig } from "../types/sim.ts";
+import { texInt, texQuantity } from "../ui/format.ts";
 
 export type Section = "discharge" | "gas" | "solver" | "advanced";
 
@@ -19,6 +20,16 @@ export interface ParamSpec {
   integer: boolean;
   /** Significant digits shown. */
   sig: number;
+  /** An identifier (the seed), shown as bare digits rather than a quantity. */
+  ident?: boolean;
+}
+
+/** The value as TeX in display units: integers exactly, identifiers as bare digits. */
+export function paramTex(spec: ParamSpec, si: number): string {
+  const d = spec.toDisplay(si);
+  if (spec.ident) return String(d);
+  if (spec.integer) return spec.unitTex ? `${texInt(d)}\\ ${spec.unitTex}` : texInt(d);
+  return texQuantity(d, spec.unitTex, spec.sig);
 }
 
 const identity = { toDisplay: (v: number) => v, fromDisplay: (v: number) => v };
@@ -39,7 +50,7 @@ export const PARAMS: ParamSpec[] = [
   { key: "n_steps_per_cycle", label: "Steps per cycle", tex: null, section: "solver", unitTex: "", ...identity, min: 20, max: 200000, integer: true, sig: 6 },
   { key: "weight", label: "Particle weight", tex: "W", section: "advanced", unitTex: "", ...identity, min: 1, max: 1e12, integer: false, sig: 4 },
   { key: "n_init", label: "Initial particles", tex: null, section: "advanced", unitTex: "", ...identity, min: 10, max: 500000, integer: true, sig: 6 },
-  { key: "seed", label: "Random seed", tex: null, section: "advanced", unitTex: "", ...identity, min: 0, max: 4294967295, integer: true, sig: 10 },
+  { key: "seed", label: "Random seed", tex: null, section: "advanced", unitTex: "", ...identity, min: 0, max: 4294967295, integer: true, sig: 10, ident: true },
   { key: "electrode_area_m2", label: "Electrode area", tex: "A", section: "advanced", unitTex: "\\mathrm{cm^2}", ...scaled(4), min: 0.01, max: 10000, integer: false, sig: 4 },
   { key: "max_particles", label: "Particle cap", tex: null, section: "advanced", unitTex: "", ...identity, min: 10, max: 5000000, integer: true, sig: 7 },
   { key: "n_sub", label: "Ion subcycling", tex: null, section: "advanced", unitTex: "", ...identity, min: 1, max: 1000, integer: true, sig: 4 },

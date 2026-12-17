@@ -1,3 +1,4 @@
+import "./theory.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiagnosticsSnapshot, SimulationConfig } from "../types/sim.ts";
 import { Button } from "../ui/Button.tsx";

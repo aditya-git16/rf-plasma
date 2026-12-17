@@ -5,7 +5,17 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
 ## Features
 - **Shared Rust Core (`engine/`):** Compiles to both native CLI (`rf-plasma-cli`) and WebAssembly (`wasm32-unknown-unknown`) running inside a Web Worker.
 - **Preserved eduPIC 1.0 Physics:** 1D3V electrostatic Poisson (Thomas tridiagonal), linear CIC charge weighting, leapfrog mover with ion subcycling, direct-probability MCC for $e^-\text{--Ar}$ (elastic, excitation, ionization with Opal/Donkó energy sharing) and $\text{Ar}^+\text{--Ar}$ (isotropic + backward charge exchange).
-- **Scientific Browser UI (`web/`):** Oscilloscope-style live Reactor View showing sampled energy/species-colored $e^-$ and $\text{Ar}^+$ dynamics, Brinkmann sheath boundaries, $\phi(x)$ curve, RF waveform scrubber with cycle replay, live physical state narration, 6 inline sparkline readouts, 2×2 space–time $(x, t/T)$ heatmaps ($n_e, \phi, S_{\text{iz}}, \bar{\varepsilon}_e$), linked axial profile plots, EEDF vs EEPF & electrode IFEDs, full-population 2D $(x, v_x)$ phase-space histograms, heuristic stability checks, and config/checkpoint/results JSON export & comparison.
+- **Browser workbench (`web/`):** a minimal, paper-style interface with one figure at a time, typeset in Computer Modern (KaTeX). It has seven views:
+  - axial profiles ($n_\mathrm{e}$, $n_\mathrm{i}$, $\phi$, $E_x$), instantaneous or averaged, with Brinkmann sheaths;
+  - space–time $(x, t/T)$ maps of $n_\mathrm{e}$, $\phi$, $S_\mathrm{iz}$ and $\bar\varepsilon_\mathrm{e}$;
+  - full-population $(x, v_x)$ phase space;
+  - EEPF/EEDF and electrode IFEDs;
+  - per-cycle convergence;
+  - sampled particles;
+  - a table of the numerical heuristics.
+
+  It also offers parameter editing with validation and staging, an optional Explain narration, a run comparison overlay, results/configuration/checkpoint export, and a Theory page.
+- **Theory (`docs/theory/`):** model, PIC cycle, collisions, cross sections, diagnostics, validity limits and references, written once as Markdown + LaTeX. The files are readable on GitHub and rendered in the app with values evaluated for the active case.
 
 ## Quick Start
 
@@ -18,6 +28,7 @@ An open-source browser and native 1D3V electrostatic Particle-in-Cell / Monte Ca
 cd projects/rf-plasma-lab/web
 npm install
 npm run dev      # builds WASM + starts Vite dev server
+npm test         # pure-logic unit tests (node --test)
 ```
 For a production build and local preview:
 ```sh
@@ -39,8 +50,9 @@ cargo build --release --bin rf-plasma-cli
 2. [`engine/src/particles.rs`](engine/src/particles.rs) — CIC deposition, leapfrog push, wall absorption, and direct-probability MCC collisions.
 3. [`engine/src/diagnostics.rs`](engine/src/diagnostics.rs) — Brinkmann sheath edges, `XtAccumulator`, EEDF/EEPF, IFED, phase-space sampling, and heuristic stability metrics.
 4. [`web/src/worker/sim.worker.ts`](web/src/worker/sim.worker.ts) — Web Worker batching, cycle-speed pacing, and transferable typed-array WASM bridge.
-5. [`web/src/components/ReactorView.tsx`](web/src/components/ReactorView.tsx) & [`web/src/lib/narration.ts`](web/src/lib/narration.ts) — Live 1D reactor oscilloscope canvas and phase-aware physical narration.
-6. [`docs/UPSTREAM_AUDIT.md`](docs/UPSTREAM_AUDIT.md) & [`docs/VALIDATION.md`](docs/VALIDATION.md) — Provenance, modifications, and verification numbers.
+5. [`web/src/shell/Workbench.tsx`](web/src/shell/Workbench.tsx), [`web/src/model/`](web/src/model/) and [`web/src/figure/`](web/src/figure/) — the interface shell, the case model (parameter specs, presets, honest validity statement), and the SVG/canvas figure primitives.
+6. [`docs/theory/`](docs/theory/) — the theory chapters shown on the app's Theory page.
+7. [`docs/UPSTREAM_AUDIT.md`](docs/UPSTREAM_AUDIT.md) & [`docs/VALIDATION.md`](docs/VALIDATION.md) — Provenance, modifications, and verification numbers.
 
 ## Upstream Attribution & License
 Adapted from eduPIC 1.0 (Copyright © 2021 Z. Donkó, A. Derzsi, M. Vass, B. Horváth, S. Wilczek, B. Hartmann, and P. Hartmann, commit `32050728c961a317d6d6acd6bc86d026da403326`). Please cite:

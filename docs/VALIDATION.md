@@ -82,12 +82,21 @@ Tiny `~1e-10` differences arise from platform `libm` transcendental rounding (`s
 ---
 
 ## Browser End-to-End Verification (`validation/browser_verify.mjs`)
-Executed against the rebuilt production `vite preview` bundle in headless Google Chrome with zero `console.error` or `pageerror` events:
-- Live hero reactor canvas & cycle-paced playback (`1 cyc ≈ 3 s`) captured `118` streamed frames, with phase-scrubbing across the $V(t)$ waveform verified to swap powered/grounded sheath widths between opposite RF phases.
-- All 4 `Space–time` $(x, t/T)$ heatmaps ($n_e, \phi, S_{\text{iz}}, \bar{\varepsilon}_e$), both full-population 2D `Phase space` histograms, `Energy` (EEPF/EEDF + dual-electrode IFED), `Convergence`, and `Numerics` tabs verified (`105` KaTeX formulas rendered).
-- Edited-vs-active parameter distinction verified (Run button disabled until `Apply & Start New Run`), plus config/results export, comparison overlay, and checkpoint save/restore at step `14322`.
-- Invalid input alert (`pressure = -5 Pa`) and `max_particles` resource-limit halt banner verified.
-- Screenshots visually inspected for zero canvas clipping, readable colorbars/axes, and non-overlapping sheath/potential labels.
+Rewritten for the redesigned interface (2026-12-17). It runs against the production `vite preview` bundle in headless Google Chrome at 1440×900 and passes only if there are no `console.error` or `pageerror` events. Last run: all 11 checks `ok`.
+
+1. The page loads; parameter values are typeset with KaTeX (more than 10 `.katex` nodes in the parameter column).
+2. Run at Max reaches cycle 2 within 20 s; while paused, Step advances `step_total`.
+3. Each of the seven views draws a figure (SVG/canvas, or the heuristics table) with no empty-state sentence once data exists. Screenshots: `/tmp/rf-plasma-lab-validation/view-<id>.png`.
+4. Editing the voltage to 300 V stages "Apply and reset"; `pressure = -5` shows the inline error and is not staged.
+5. After averaging starts, the Averaged profiles draw, and the caption gives the window in RF cycles.
+6. Export results produces `export_format = rf-plasma-lab.results.v1`. Loading the file for comparison draws a `#9a9a9a` series.
+   - 6b. A saved checkpoint restores the run at exactly the saved `step_total` after a reset.
+7. Explain adds the narration; `?explain=1` starts with it on.
+8. Theory renders the equation tag `(1.1)` and the evaluated $n_\mathrm{g} = 2.069 \times 10^{21}\ \mathrm{m^{-3}}$.
+9. A particle cap of 1200 halts the run with one sentence above the figure, and Run is disabled.
+10. At 800×900 there is no horizontal scroll and the parameter column is collapsed (`narrow.png`).
+
+The engine was not modified by the redesign (no diff under `engine/`, the worker or `types/sim.ts` since the pre-redesign baseline). On 2026-12-17, `cargo test --release` passed 11/11, and `wasm_parity.mjs` reproduced $N_e = 2907$, $N_i = 5896$ after 5 cycles (seed 20210917), identical to the baseline above.
 
 ---
 

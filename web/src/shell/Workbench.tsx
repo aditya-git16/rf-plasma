@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import type { SavedRunExport, SimulationConfig } from "../types/sim.ts";
 import { EDUPIC_PLANAR } from "../model/solver.ts";
 import { PRESETS, REFERENCE_CONFIG } from "../model/presets.ts";
@@ -8,8 +8,10 @@ import { createWorkerClient } from "../sim/workerClient.ts";
 import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
 import { Button } from "../ui/Button.tsx";
 import { ParamList } from "../ui/ParamList.tsx";
-import { TheoryPage } from "../theory/TheoryPage.tsx";
 import { TopBar } from "../ui/TopBar.tsx";
+
+// Theory pulls in markdown-it and the chapter sources; load it on first use.
+const TheoryPage = lazy(() => import("../theory/TheoryPage.tsx").then((m) => ({ default: m.TheoryPage })));
 import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
 import { VIEWS } from "../views/registry.tsx";
 import type { ViewId } from "../views/meta.ts";
@@ -89,12 +91,14 @@ function Lab({ client }: { client: SimulationClient }) {
 
   if (theory) {
     return (
-      <TheoryPage
-        config={config}
-        snapshot={state.snapshot}
-        engineVersion={SOLVER.engineVersion}
-        onBack={() => setTheory(false)}
-      />
+      <Suspense fallback={null}>
+        <TheoryPage
+          config={config}
+          snapshot={state.snapshot}
+          engineVersion={SOLVER.engineVersion}
+          onBack={() => setTheory(false)}
+        />
+      </Suspense>
     );
   }
 
@@ -109,7 +113,7 @@ function Lab({ client }: { client: SimulationClient }) {
         }
         right={
           <>
-            <span className="meta" data-cycle={state.snapshot?.cycle ?? 0}>
+            <span className="meta" data-cycle={state.snapshot?.cycle ?? 0} data-step={state.snapshot?.step_total ?? 0}>
               Cycle {fmtInt(state.snapshot?.cycle ?? 0)}
             </span>
             <span className="pace" role="group" aria-label="Pace, seconds per RF cycle">

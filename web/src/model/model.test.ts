@@ -100,3 +100,12 @@ test("validityStatement never makes a bare validity claim", () => {
     }
   }
 });
+
+import { paramTex } from "./params.ts";
+
+test("paramTex shows integers exactly and the seed as an identifier", () => {
+  const spec = (k: string) => PARAMS.find((p) => p.key === k)!;
+  assert.equal(paramTex(spec("seed"), 20210917), "20210917");
+  assert.equal(paramTex(spec("max_particles"), 500000), "500\\,000");
+  assert.equal(paramTex(spec("pressure_pa"), 10), "10\\ \\mathrm{Pa}");
+});
