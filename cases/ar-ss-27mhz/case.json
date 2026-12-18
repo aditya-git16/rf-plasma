@@ -4,7 +4,7 @@
   "title": "Argon CCP steady state, 27.12 MHz",
   "short": "27.12 MHz",
   "family": "steady state",
-  "order": 15,
+  "order": 13,
   "summary": "Doubled drive frequency at the same voltage; the time step is unchanged (2000 steps per cycle). Steady state reached from a uniform start sized near the steady particle number; averaged over the last 200 of 800 RF cycles. About 10,000 electrons at steady state.",
   "status": "Reference from the RF Plasma Lab engine over 6 seeds. Steady state checked from the drift of particle numbers and profiles across the last cycles (validation/STEADY_STATE.md). Not an independent benchmark.",
   "runs_in_browser": false,

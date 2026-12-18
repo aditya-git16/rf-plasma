@@ -22,5 +22,27 @@ At the eduPIC conditions, the pilot with weight 1e6 (≈12 electrons per cell) s
 
 - **Weight:** chosen for about 10 000 electrons at steady state, 4–60× finer than the pilot. This reduces the artefact without removing it.
 - **Protocol:** 800 cycles, averaged over the last 200.
-- **Start:** about the steady number of pairs. Exceptions are the weak discharges: from a uniform start at their steady number, 3 Pa went extinct at cycle 27 (seed 1001). With 40 000 pairs, 3 Pa was still alive at cycle 60 (21 421 electrons). The 15 mm gap with 40 000 pairs fell to 6018 by cycle 60 and was still falling, so it starts from 100 000.
+- **Start:** about the steady number of pairs.
 - **References:** 6 seeds each, built on GitHub Actions (`.github/workflows/references.yml`). `make_reference.py` records the mean particle numbers before the window and in each half of it, and each case page shows this drift.
+
+## Dropped: 3 Pa and 15 mm gap
+
+In the pilot at weight 1e6, both settled at about 200 electrons. At the finer case weights (1.75e4 and 2.1e4), every seed died out:
+- locally, 3 Pa from 10 000 pairs went extinct at cycle 27;
+- on GitHub Actions, all 6 seeds of each case halted before the averaging window, even starting from 40 000 (3 Pa) and 100 000 (15 mm) pairs.
+
+So the small steady discharge in the pilot was most likely sustained by the noise of about 2 electrons per cell, not by physics. These two cases were removed instead of being published without a valid reference. Milder replacements (e.g. 5 Pa, 20 mm) would need a pilot at the final weight first.
+
+## Results (GitHub Actions, 6 seeds, 800 cycles, averaged over the last 200)
+
+N_e is the mean electron number before the window, in the window's first half, and in its second half.
+
+| Case | N_e | Drift across window | Ion flux, powered (m⁻² s⁻¹) | Mean electron energy, centre (eV) | Mean ion energy, powered (eV) |
+|---|---|---|---|---|---|
+| 10 Pa, 25 mm | 10 790 / 10 840 / 10 830 | −0.1 % | 2.31e18 ± 0.5 % | 3.04 | 33.3 |
+| 30 Pa | 17 750 / 18 340 / 18 600 | +1.4 % (still rising slowly) | 2.41e18 ± 0.5 % | 3.21 | 15.3 |
+| 40 mm gap | 17 330 / 18 110 / 18 480 | +2.0 % (still rising slowly) | 1.79e18 ± 0.6 % | 3.19 | 30.2 |
+| 27.12 MHz | 9 891 / 10 050 / 10 110 | +0.6 % | 6.74e18 ± 0.8 % | 3.37 | 45.5 |
+| 400 V | 10 700 / 10 660 / 10 630 | −0.3 % | 4.10e18 ± 0.4 % | 3.09 | not compared |
+
+Every code runs the same fixed protocol, so the residual drift at 30 Pa and 40 mm is part of the case definition, not an error in the reference.

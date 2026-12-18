@@ -8,7 +8,7 @@ on:
       cases:
         description: "JSON list of case ids"
         required: true
-        default: '["ar-ss-base","ar-ss-3pa","ar-ss-30pa","ar-ss-gap15","ar-ss-gap40","ar-ss-27mhz","ar-ss-400v"]'
+        default: '["ar-ss-base","ar-ss-30pa","ar-ss-gap40","ar-ss-27mhz","ar-ss-400v"]'
       seeds:
         description: "Seeds per case"
         required: true

@@ -1,5 +1,5 @@
 {
-  "_note": "Steady-state family settings, from the pilot runs in validation/STEADY_STATE.md. Weight chosen for about 10 000 electrons at steady state. Pairs near the steady number, except the weak discharges, which extinguish from that start: 3 Pa starts at 40 000 pairs, 15 mm at 100 000.",
+  "_note": "Steady-state family settings, from the pilot runs in validation/STEADY_STATE.md. Weight chosen for about 10 000 electrons at steady state, starting near that number of pairs.",
   "base": {
     "weight": 450000.0,
     "pairs": 10000,
@@ -8,25 +8,9 @@
     "seeds": 6,
     "n_e": 10000
   },
-  "3pa": {
-    "weight": 17500.0,
-    "pairs": 40000,
-    "cycles": 800,
-    "avg": 200,
-    "seeds": 6,
-    "n_e": 10000
-  },
   "30pa": {
     "weight": 530000.0,
     "pairs": 10000,
-    "cycles": 800,
-    "avg": 200,
-    "seeds": 6,
-    "n_e": 10000
-  },
-  "gap15": {
-    "weight": 21000.0,
-    "pairs": 100000,
     "cycles": 800,
     "avg": 200,
     "seeds": 6,

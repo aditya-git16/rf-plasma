@@ -92,6 +92,11 @@ def run_seed(case, seed, workdir):
                     "--measure-cycles", str(proto["total_cycles"] - warm), "--out-dir", str(d)],
                    check=True, capture_output=True)
     diag = json.loads((d / "diagnostics.json").read_text())
+    status = diag.get("status")
+    if isinstance(status, dict) and str(status.get("kind", "")).startswith("halted"):
+        last = diag["count_history"][-1] if diag.get("count_history") else {}
+        raise RuntimeError(f"{case['id']} seed {seed}: run halted ({status.get('kind')}): {status.get('message')} "
+                           f"last counts N_e={last.get('n_e')} N_i={last.get('n_i')}")
     xt = json.loads((d / "xt.json").read_text()) if (d / "xt.json").exists() else None
     hist = [(h["cycle"], h["n_e"], h["n_i"]) for h in diag["count_history"]]
     return diag, xt, hist

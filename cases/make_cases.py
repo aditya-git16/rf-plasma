@@ -85,9 +85,7 @@ CASES = [
 SS_FAMILY = [
     # id suffix, short, what differs, physics overrides, weight, pairs, avg window
     ("base", "10 Pa, 25 mm", "The eduPIC conditions with a coarser macro-particle weight, so a multi-seed reference is affordable.", {}),
-    ("3pa", "3 Pa", "Lower pressure: longer electron mean free path, weaker discharge.", {"pressure_pa": 3.0}),
     ("30pa", "30 Pa", "Higher pressure: more collisional sheaths and bulk.", {"pressure_pa": 30.0}),
-    ("gap15", "15 mm gap", "Narrower gap: a weak discharge close to extinction.", {"gap_m": 0.015}),
     ("gap40", "40 mm gap", "Wider gap: more bulk plasma between the sheaths.", {"gap_m": 0.040}),
     ("27mhz", "27.12 MHz", "Doubled drive frequency at the same voltage; the time step is unchanged (2000 steps per cycle).", {"frequency_hz": 27.12e6, "steps_per_cycle": 2000}),
     ("400v", "400 V", "Higher voltage. Ions can exceed 200 eV, so the ion energy distribution and mean ion energy are not compared.", {"voltage_v": 400.0}),

@@ -4,7 +4,7 @@
   "title": "Argon CCP steady state, 30 Pa",
   "short": "30 Pa",
   "family": "steady state",
-  "order": 12,
+  "order": 11,
   "summary": "Higher pressure: more collisional sheaths and bulk. Steady state reached from a uniform start sized near the steady particle number; averaged over the last 200 of 800 RF cycles. About 10,000 electrons at steady state.",
   "status": "Reference from the RF Plasma Lab engine over 6 seeds. Steady state checked from the drift of particle numbers and profiles across the last cycles (validation/STEADY_STATE.md). Not an independent benchmark.",
   "runs_in_browser": false,

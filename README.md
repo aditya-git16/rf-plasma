@@ -33,7 +33,7 @@ The app's *Reference cases* page (`#cases`) is where any PIC code can be checked
 |---|---|
 | `ar-ccp-ref-c5`: start-up, 5 cycles (runs in the browser) | Engine, 64 seeds |
 | `ar-ccp-edupic-ss`: eduPIC conditions, steady state, full resolution | Raw data published with eduPIC 1.0 (an independent code) |
-| `ar-ss-*`: steady-state scan of pressure (3, 10, 30 Pa), gap (15, 25, 40 mm), 27.12 MHz and 400 V, at fixed coarser numerics | Engine, 6 seeds (built on GitHub Actions) |
+| `ar-ss-*`: steady-state scan: 10 and 30 Pa, 25 and 40 mm gap, 27.12 MHz, 400 V, at fixed coarser numerics | Engine, 6 seeds (built on GitHub Actions) |
 
 - **Each case page shows:**
   - the reactor in 3D and 2D, drawn to the case's gap and animated through the RF period from reference data;
