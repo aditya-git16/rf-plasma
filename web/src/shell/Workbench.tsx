@@ -10,6 +10,7 @@ import { useSimulation, type SpeedChoice } from "../sim/useSimulation.ts";
 import { Button } from "../ui/Button.tsx";
 import { ParamList } from "../ui/ParamList.tsx";
 import { TopBar } from "../ui/TopBar.tsx";
+import { Nav, type Route } from "./Nav.tsx";
 
 // Theory pulls in markdown-it and the chapter sources; load it on first use.
 const TheoryPage = lazy(() => import("../theory/TheoryPage.tsx").then((m) => ({ default: m.TheoryPage })));
@@ -58,15 +59,24 @@ function Lab({ client }: { client: SimulationClient }) {
   const [explain, toggleExplain] = useExplain();
   const [compare, setCompare] = useState<SavedRunExport | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [theory, setTheory] = useState(() => window.location.hash === "#theory");
-  const [hub, setHub] = useState(() => window.location.hash.startsWith("#cases"));
+  // Routing by URL hash, so links and the browser's back button work: "" simulator, #theory, #cases[/<id>].
+  const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
-    if (!hub && window.location.hash.startsWith("#cases")) history.replaceState(null, "", window.location.pathname + window.location.search);
-  }, [hub]);
-  useEffect(() => {
-    const url = theory ? "#theory" : window.location.pathname + window.location.search;
-    if ((window.location.hash === "#theory") !== theory) history.replaceState(null, "", url);
-  }, [theory]);
+    const on = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", on);
+    window.addEventListener("popstate", on);
+    return () => {
+      window.removeEventListener("hashchange", on);
+      window.removeEventListener("popstate", on);
+    };
+  }, []);
+  const route: Route = hash.startsWith("#cases") ? "cases" : hash === "#theory" ? "theory" : "sim";
+  const go = (r: Route) => {
+    if (r === "sim") {
+      history.pushState(null, "", window.location.pathname + window.location.search);
+      setHash("");
+    } else window.location.hash = r === "cases" ? "#cases" : "#theory";
+  };
 
   const config = state.snapshot?.config ?? applied;
   const def = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
@@ -96,22 +106,31 @@ function Lab({ client }: { client: SimulationClient }) {
     sim.clearCheckpoint();
   }, [state.checkpoint, state.snapshot?.cycle, sim]);
 
-  if (hub) {
+  if (route === "cases") {
     return (
       <Suspense fallback={null}>
-        <HubPage onBack={() => setHub(false)} />
+        <HubPage
+          hash={hash}
+          onGo={go}
+          onOpenCase={(c, label) => {
+            apply(c);
+            setNotice(`Loaded reference case ${label}. Steady-state cases need hundreds of RF cycles to settle; see the case page for its protocol.`);
+            go("sim");
+          }}
+        />
       </Suspense>
     );
   }
 
-  if (theory) {
+  if (route === "theory") {
     return (
       <Suspense fallback={null}>
         <TheoryPage
           config={config}
           snapshot={state.snapshot}
           engineVersion={SOLVER.engineVersion}
-          onBack={() => setTheory(false)}
+          onBack={() => go("sim")}
+          onGo={go}
         />
       </Suspense>
     );
@@ -121,7 +140,10 @@ function Lab({ client }: { client: SimulationClient }) {
     <div className="wb">
       <TopBar
         left={
-<span className="name">RF Plasma Lab</span>
+          <>
+            <span className="name">RF Plasma Lab</span>
+            <Nav current="sim" onGo={go} />
+          </>
         }
         right={
           <>
@@ -143,12 +165,6 @@ function Lab({ client }: { client: SimulationClient }) {
             </Button>
             <Button aria-pressed={explain} onClick={toggleExplain} data-action="explain">
               Explain
-            </Button>
-            <Button onClick={() => setTheory(true)} data-action="theory">
-              Theory
-            </Button>
-            <Button onClick={() => setHub(true)} data-action="cases">
-              Reference cases
             </Button>
             <Button
               variant="outline"

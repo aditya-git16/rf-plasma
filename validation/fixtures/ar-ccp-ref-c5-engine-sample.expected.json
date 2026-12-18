@@ -3,34 +3,34 @@
  "rows": [
   {
    "quantity": "n_e_final",
+   "kind": "z",
    "value": 2787,
    "reference": 3140.71875,
    "score": -2.328089751144792,
-   "kind": "z",
    "ok": false
   },
   {
    "quantity": "n_i_final",
+   "kind": "z",
    "value": 5770,
    "reference": 6186.375,
    "score": -2.2728398289617777,
-   "kind": "z",
    "ok": false
   },
   {
    "quantity": "ne_avg_m3",
-   "value": 0.13012891465951001,
-   "reference": 0.1437021249425488,
-   "score": 0.9055462103398592,
    "kind": "l2",
+   "value": 0.13012912664267906,
+   "reference": 0.14370212494254878,
+   "score": 0.9055476854966751,
    "ok": true
   },
   {
    "quantity": "ni_avg_m3",
-   "value": 0.15071968419807244,
-   "reference": 0.15464300285463659,
-   "score": 0.974629833977991,
    "kind": "l2",
+   "value": 0.15071964494112586,
+   "reference": 0.15464300285463695,
+   "score": 0.9746295801226842,
    "ok": true
   }
  ]

@@ -1,8 +1,8 @@
 import "./theory.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiagnosticsSnapshot, SimulationConfig } from "../types/sim.ts";
-import { Button } from "../ui/Button.tsx";
 import { TopBar } from "../ui/TopBar.tsx";
+import { Nav, type Route } from "../shell/Nav.tsx";
 import { renderTheory } from "./render.ts";
 import { substitute, theoryValues } from "./values.ts";
 
@@ -40,11 +40,13 @@ export function TheoryPage({
   snapshot,
   engineVersion,
   onBack,
+  onGo,
 }: {
   config: SimulationConfig;
   snapshot: DiagnosticsSnapshot | null;
   engineVersion: string;
   onBack(): void;
+  onGo(r: Route): void;
 }) {
   const values = theoryValues(config, snapshot);
   const key = JSON.stringify(values);
@@ -84,14 +86,10 @@ export function TheoryPage({
         left={
           <>
             <span className="name">RF Plasma Lab</span>
-            <span className="case static">Theory</span>
+            <Nav current="theory" onGo={onGo} />
           </>
         }
-        right={
-          <Button onClick={onBack} data-action="back">
-            Back to workbench
-          </Button>
-        }
+        right={null}
       />
       <div className="th-body" ref={scroller}>
         <nav className="toc" aria-label="Contents">

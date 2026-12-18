@@ -140,8 +140,16 @@ def push(p, efield, inv_dx, qm_dt, dt):
     p["x"] += p["vx"] * dt
 
 
-def keep_inside(p, gap):
+N_EEPF, DE_EEPF = 2000, 0.05  # electron energy histogram: 0.05 eV bins to 100 eV, as in eduPIC
+
+
+def keep_inside(p, gap, mass=None, absorbed=None):
+    """Remove particles at x <= 0 or x >= gap. If absorbed is given, append the kinetic energies (eV) of those removed."""
     inside = (p["x"] > 0.0) & (p["x"] < gap)
+    if absorbed is not None and not inside.all():
+        e = 0.5 * mass * (p["vx"] ** 2 + p["vy"] ** 2 + p["vz"] ** 2) / E_CHARGE
+        absorbed["powered"].append(e[p["x"] <= 0.0])
+        absorbed["grounded"].append(e[p["x"] >= gap])
     for k in p:
         p[k] = p[k][inside]
 
@@ -232,8 +240,14 @@ def run(case, seed=1, progress=None, numerics=None):
     el, io = species(), species()
 
     solver = FieldSolver(n_grid, dx)
-    total, first_avg = proto["total_cycles"], proto["average_from_cycle"]
-    ne_sum, ni_sum, ns_e, ns_i = np.zeros(n_grid), np.zeros(n_grid), 0, 0
+    total = num["total_cycles"] if num.get("total_cycles") is not None else proto["total_cycles"]
+    first_avg = num["average_from_cycle"] if num.get("average_from_cycle") is not None else proto["average_from_cycle"]
+    if total is None or first_avg is None:
+        raise ValueError("this case has no fixed protocol: pass numerics={'total_cycles': ..., 'average_from_cycle': ...}")
+    ne_sum, ni_sum, pot_sum, ns_e, ns_i = np.zeros(n_grid), np.zeros(n_grid), np.zeros(n_grid), 0, 0
+    eedf_counts, e_center_sum, e_center_n = np.zeros(N_EEPF), 0.0, 0
+    ions_out = {"powered": [], "grounded": []}
+    c_lo, c_hi = 0.45 * L, 0.55 * L
     ni = deposit(io["x"], n_grid, inv_dx, factor)
     t0 = time.time()
     for step in range(total * n_t):
@@ -242,19 +256,28 @@ def run(case, seed=1, progress=None, numerics=None):
         ne = deposit(el["x"], n_grid, inv_dx, factor)
         if ion_step:
             ni = deposit(io["x"], n_grid, inv_dx, factor)
-        _, efield = solver.solve(E_CHARGE * (ni - ne), V0 * math.cos(2.0 * math.pi * t / n_t))
-        if step // n_t >= first_avg:
+        phi, efield = solver.solve(E_CHARGE * (ni - ne), V0 * math.cos(2.0 * math.pi * t / n_t))
+        averaging = step // n_t >= first_avg
+        if averaging:
             ne_sum += ne
+            pot_sum += phi
             ns_e += 1
             if ion_step:
                 ni_sum += ni
                 ns_i += 1
+            # Centre-region electron energies, sampled before the push (as in eduPIC).
+            c = (el["x"] > c_lo) & (el["x"] < c_hi)
+            en = 0.5 * E_MASS * (el["vx"][c] ** 2 + el["vy"][c] ** 2 + el["vz"][c] ** 2) / E_CHARGE
+            e_center_sum += float(en.sum())
+            e_center_n += en.size
+            idx = (en / DE_EEPF).astype(np.int64)
+            eedf_counts += np.bincount(idx[idx < N_EEPF], minlength=N_EEPF)
         push(el, efield, inv_dx, -E_CHARGE / E_MASS * dt_e, dt_e)
         if ion_step:
             push(io, efield, inv_dx, E_CHARGE / AR_MASS * dt_i, dt_i)
         keep_inside(el, L)
         if ion_step:
-            keep_inside(io, L)
+            keep_inside(io, L, AR_MASS, ions_out if averaging else None)
         collide_electrons(el, io, n_gas, dt_e, sigma_th, rng)
         if ion_step:
             collide_ions(io, n_gas, dt_i, sigma_th, rng)
@@ -264,7 +287,36 @@ def run(case, seed=1, progress=None, numerics=None):
             progress((step + 1) / (total * n_t), int(el["x"].size), int(io["x"].size))
 
     x_nodes = np.linspace(0.0, L, n_grid)
-    x_out = np.linspace(0.0, L, case["outputs"]["grid_points"])
+    window_s = ns_e * dt_e
+    flux = W / (A * window_s)
+    ip = np.concatenate(ions_out["powered"]) if ions_out["powered"] else np.zeros(0)
+    ig = np.concatenate(ions_out["grounded"]) if ions_out["grounded"] else np.zeros(0)
+    eedf = eedf_counts / (eedf_counts.sum() * DE_EEPF)  # per eV, unit area over 0-100 eV
+    e_el = (np.arange(60) + 0.5) * 0.5
+    eepf = eedf[:600].reshape(60, 10).mean(axis=1) / np.sqrt(e_el)
+    hist_i = np.bincount(np.minimum((ip / 2.0).astype(np.int64), 100), minlength=101)[:100]
+    available = {
+        "n_e_final": int(el["x"].size),
+        "n_i_final": int(io["x"].size),
+        "ne_avg_m3": lambda xo: np.interp(xo, x_nodes, ne_sum / ns_e),
+        "ni_avg_m3": lambda xo: np.interp(xo, x_nodes, ni_sum / ns_i),
+        "pot_avg_v": lambda xo: np.interp(xo, x_nodes, pot_sum / ns_e),
+        "ion_flux_powered_m2s": ip.size * flux,
+        "ion_flux_grounded_m2s": ig.size * flux,
+        "ion_mean_energy_powered_ev": float(ip.mean()) if ip.size else float("nan"),
+        "electron_mean_energy_center_ev": e_center_sum / e_center_n if e_center_n else float("nan"),
+        "iedf_powered": hist_i / max(1, hist_i.sum()) / 2.0,
+        "eepf_center": eepf,
+    }
+    spec = case["outputs"]
+    outputs = {}
+    for name, ax in spec["axes"].items():
+        outputs[name] = np.linspace(ax["from"], ax["to"], ax["points"]).tolist()
+    for name in case["comparison"]["scalars"]:
+        outputs[name] = available[name]
+    for name in case["comparison"]["arrays"]:
+        v = available[name]
+        outputs[name] = (v(np.array(outputs["x_m"])) if callable(v) else np.asarray(v)).tolist()
     return {
         "standard": STANDARD,
         "case": case["id"],
@@ -278,14 +330,10 @@ def run(case, seed=1, progress=None, numerics=None):
             "steps_per_cycle": n_t,
             "ion_subcycling": n_sub,
             "seed": seed,
+            "total_cycles": total,
+            "average_from_cycle": first_avg,
         },
-        "outputs": {
-            "x_m": x_out.tolist(),
-            "n_e_final": int(el["x"].size),
-            "n_i_final": int(io["x"].size),
-            "ne_avg_m3": np.interp(x_out, x_nodes, ne_sum / ns_e).tolist(),
-            "ni_avg_m3": np.interp(x_out, x_nodes, ni_sum / ns_i).tolist(),
-        },
+        "outputs": outputs,
         "provenance": {"wall_time_s": round(time.time() - t0, 2)},
     }
 

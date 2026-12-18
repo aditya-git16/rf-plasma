@@ -261,29 +261,52 @@ try {
     assert(/one-dimensional/.test(cap) && /not light emission/.test(cap), `caption: ${cap}`);
   });
 
-  await check(12, "reference cases: upload is validated and compared; a share link reproduces the comparison", async () => {
+  await check(12, "reference cases: separate page with case index, reactor, results, space-time maps, comparison and share links", async () => {
     await page.click('[data-action="cases"]');
-    await page.waitForSelector('[data-case="ar-ccp-ref-c5"]');
-    assert((await page.locator(".hub-fig svg").count()) >= 2, "reference profiles not drawn");
-    await page.setInputFiles('[data-action="upload"]', path.join(import.meta.dirname, "fixtures/ar-ccp-ref-c5-engine-sample.json"));
-    await page.waitForSelector("[data-verdict]");
-    assert((await page.getAttribute("[data-verdict]", "data-verdict")) === "differs", "sample seed 9001 should be flagged (z = -2.33)");
-    const z = await page.locator('[data-row="n_e_final"]').innerText();
-    assert(/z = -2\.33/.test(z), `unexpected score row: ${z}`);
-    await page.click('[data-action="share"]');
-    const url = await page.textContent("[data-share-url]");
+    await page.waitForSelector("[data-hub-index]");
+    assert((await page.evaluate(() => location.hash)) === "#cases", "index hash");
+    assert((await page.locator("[data-card]").count()) >= 3, "case cards missing");
+    await page.click('[data-card="ar-ccp-ref-c5"]');
+    await page.waitForSelector('[data-case="ar-ccp-ref-c5"] [data-ref-summary="engine"]');
+    assert((await page.evaluate(() => location.hash)) === "#cases/ar-ccp-ref-c5", "case hash");
+    assert((await page.locator(".hub-reactor canvas.reactor-canvas").count()) === 1, "reactor canvas missing");
+    assert((await page.locator(".hub-fig svg").count()) >= 2, "reference figures missing");
+    await page.waitForSelector("[data-xt] canvas");
+    await page.click('[data-xt-tab="pot_v"]');
+    await page.waitForSelector('[data-xt="pot_v"]');
+    // Two files at once: the engine sample (seed 9001, flagged: z = -2.33) and a submitted Python result.
+    await page.setInputFiles('[data-action="upload"]', [
+      path.join(import.meta.dirname, "fixtures/ar-ccp-ref-c5-engine-sample.json"),
+      path.join(import.meta.dirname, "../cases/ar-ccp-ref-c5/results/python-starter-seed5001.json"),
+    ]);
+    await page.waitForFunction(() => document.querySelectorAll("[data-verdict]").length === 2);
+    const verdicts = await page.$$eval("[data-verdict]", (els) => els.map((e) => e.getAttribute("data-verdict")));
+    assert(verdicts[0] === "differs", `sample verdict ${verdicts[0]}`);
+    const z = await page.locator('[data-row="n_e_final"] td').nth(1).innerText();
+    assert(/z = -2\.33/.test(z), `unexpected score: ${z}`);
+    await page.locator('[data-action="share"]').first().click();
+    const url = await page.locator("[data-share-url]").first().textContent();
     const p2 = await ctx.newPage();
     await p2.goto(url, { waitUntil: "networkidle" });
     await p2.waitForSelector("[data-verdict]", { timeout: 15000 });
-    assert((await p2.locator('[data-row="n_e_final"]').innerText()) === z, "shared link shows a different comparison");
+    assert((await p2.locator('[data-row="n_e_final"] td').nth(1).innerText()) === z, "shared link shows a different comparison");
     await p2.close();
     const bad = path.join(import.meta.dirname, "fixtures/bad-result.json");
     fs.writeFileSync(bad, JSON.stringify({ standard: "rfpl.result.v0.1", case: "ar-ccp-ref-c5" }));
     await page.setInputFiles('[data-action="upload"]', bad);
     await page.waitForSelector("[data-problems]");
     fs.unlinkSync(bad);
-    await page.click('[data-action="back"]');
-    await page.waitForSelector("[data-cycle]");
+    // A steady-state case with a published reference: differences without a verdict.
+    await page.evaluate(() => (location.hash = "#cases/ar-ccp-edupic-ss"));
+    await page.waitForSelector('[data-ref-summary="edupic-2021"]');
+    assert((await page.locator(".hub-fig svg").count()) >= 4, "published reference figures missing");
+    // Browser history moves between pages; "Open in simulator" applies the case.
+    await page.goBack();
+    await page.waitForSelector('[data-case="ar-ccp-ref-c5"]');
+    await page.click('[data-action="open-in-simulator"]');
+    await page.waitForSelector("[data-notice]");
+    assert((await page.locator("[data-notice]").innerText()).includes("ar-ccp-ref-c5"), "case not loaded");
+    await page.screenshot({ path: `${OUT_DIR}/cases.png` });
     assert(errors.length === 0, errors.join("; "));
   });
 

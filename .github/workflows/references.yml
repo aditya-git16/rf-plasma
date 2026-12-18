@@ -1,0 +1,40 @@
+# Builds engine references for reference cases on GitHub's runners (manual trigger only).
+# Each case runs as its own job; download the "reference-<case>" artifacts, check the drift, and commit them.
+name: Build references
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "JSON list of case ids"
+        required: true
+        default: '["ar-ss-base","ar-ss-3pa","ar-ss-30pa","ar-ss-gap15","ar-ss-gap40","ar-ss-27mhz","ar-ss-400v"]'
+      seeds:
+        description: "Seeds per case"
+        required: true
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the native engine
+        working-directory: engine
+        run: cargo build --release --bin rf-plasma-cli
+      - name: Run seeds and build the reference
+        run: python3 validation/make_reference.py ${{ matrix.case }} ${{ inputs.seeds }} --jobs $(nproc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-${{ matrix.case }}
+          path: cases/${{ matrix.case }}/references/
+          retention-days: 14

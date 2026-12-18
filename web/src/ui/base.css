@@ -229,3 +229,26 @@ input {
   color: var(--mu2);
   margin: 0 0 4px;
 }
+
+/* Section navigation in the top bar: Simulator · Reference cases · Theory. */
+.tb-nav {
+  display: flex;
+  gap: 22px;
+  margin-left: 12px;
+}
+
+.tb-nav a {
+  color: var(--mu);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 1.5px solid transparent;
+}
+
+.tb-nav a:hover {
+  color: var(--ink);
+}
+
+.tb-nav a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}

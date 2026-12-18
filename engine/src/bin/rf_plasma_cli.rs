@@ -132,6 +132,19 @@ fn main() {
             csv.push_str(&format!("{},{:.9e},{},{}\n", pt.cycle, pt.time_s, pt.n_e, pt.n_i));
         }
         fs::write(dir.join("convergence.csv"), csv).expect("write convergence.csv");
+
+        // Space-time maps averaged over the measurement window: [n_phase, n_grid, cycles, ne, pot, S_iz, mean_e].
+        let xt = sim.xt_data(true);
+        if xt.len() > 3 && xt[0] > 0.0 {
+            let (n_ph, n_g) = (xt[0] as usize, xt[1] as usize);
+            let block = |k: usize| -> Vec<f32> { xt[3 + k * n_ph * n_g..3 + (k + 1) * n_ph * n_g].to_vec() };
+            let xt_json = serde_json::json!({
+                "n_phase": n_ph, "n_grid": n_g, "cycles": xt[2],
+                "layout": "row-major [phase_bin * n_grid + node]; phase bins cover t/T in [0, 1)",
+                "ne_m3": block(0), "pot_v": block(1), "ioniz_m3_s": block(2), "mean_energy_ev": block(3),
+            });
+            fs::write(dir.join("xt.json"), serde_json::to_string(&xt_json).expect("serialize xt")).expect("write xt.json");
+        }
     }
 
     if let Some(ckpt_path) = save_ckpt {

@@ -21,6 +21,8 @@ export interface ReactorInput {
   ions: Float32Array;
   kE: number;
   kI: number;
+  /** Fixed top of the colour scale; when omitted the scale follows the data and decays slowly. */
+  neMax?: number;
 }
 
 export interface SceneLabel {
@@ -267,7 +269,7 @@ export function createReactorScene(canvas: HTMLCanvasElement, gapMm: number): Re
       last = d;
       let m = 0;
       for (let i = 0; i < d.ne.length; i++) if (Number.isFinite(d.ne[i]) && d.ne[i] > m) m = d.ne[i];
-      neMax = Math.max(m, neMax * 0.985); // follow increases at once, decay slowly
+      neMax = d.neMax && d.neMax > 0 ? d.neMax : Math.max(m, neMax * 0.985); // follow increases at once, decay slowly
       const n = d.ne.length;
       const neAt = (x: number) => {
         const xi = Math.max(0, Math.min(n - 1, (x / L) * (n - 1)));

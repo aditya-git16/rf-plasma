@@ -1,21 +1,35 @@
 {
   "standard": "rfpl.case.v0.1",
   "id": "ar-ccp-ref-c5",
-  "title": "Argon CCP, eduPIC reference conditions, first 5 RF cycles",
-  "summary": "Planar argon capacitively coupled discharge at 250 V, 13.56 MHz, 10 Pa, 25 mm, started from a uniform seed of 1000 electron-ion pairs. Short enough to run in a browser. The run is still in its ignition phase, so this checks that codes implement the same model, not steady-state physics.",
-  "source": "Donkó et al., Plasma Sources Sci. Technol. 30, 095017 (2021) (eduPIC 1.0 reference configuration)",
+  "title": "Argon CCP, eduPIC conditions, first 5 RF cycles",
+  "short": "Start-up, 5 cycles",
+  "family": "start-up",
+  "order": 0,
+  "summary": "Planar argon discharge at 250 V, 13.56 MHz, 10 Pa, 25 mm, started from a uniform seed of 1000 electron-ion pairs. Short enough to run in a browser. The run is still in its ignition phase, so this checks that codes implement the same model, not steady-state physics.",
+  "status": "Reference from the RF Plasma Lab engine, a Rust port of eduPIC 1.0 that agrees with upstream eduPIC within about 1 % over 101 cycles. Not an independent benchmark.",
+  "runs_in_browser": true,
+  "estimated_native_minutes_python_starter": null,
   "physics": {
     "geometry": "planar-1d",
-    "gas_set": "argon-edupic",
+    "geometry_note": "one spatial dimension (x); infinite parallel electrodes",
     "gap_m": 0.025,
-    "electrode_area_m2": 1.0e-4,
-    "weight": 7.0e4,
+    "electrode_area_m2": 0.0001,
+    "electrode_area_note": "Normalisation area only: converts macro-particles to densities and fluxes. The model has no transverse extent.",
+    "weight": 70000.0,
+    "gas": "Ar",
+    "gas_set": "argon-edupic",
     "pressure_pa": 10.0,
     "gas_temperature_k": 350.0,
-    "drive": { "type": "cosine", "electrode": "x=0", "amplitude_v": 250.0, "frequency_hz": 13.56e6 },
+    "drive": {
+      "type": "cosine",
+      "electrode": "x=0",
+      "amplitude_v": 250.0,
+      "frequency_hz": 13560000.0,
+      "formula": "phi(0, t) = V0 cos(2 pi f t); phi(L, t) = 0"
+    },
     "grounded": "x=L",
-    "circuit": "none (voltage applied directly)",
-    "electrodes": "perfectly absorbing; no secondary emission, no reflection"
+    "circuit": "none (voltage applied directly; no blocking capacitor, so no self-bias)",
+    "electrodes": "perfectly absorbing; no secondary electron emission, no reflection"
   },
   "gas_sets": {
     "argon-edupic": {
@@ -28,35 +42,72 @@
   },
   "initial": {
     "pairs": 1000,
-    "positions": "uniform in (0, L)",
+    "positions": "uniform in (0, L), electrons and ions independently",
     "velocities": "each component normal with sigma = sqrt(k T_g / M_Ar), for electrons and ions alike (as in eduPIC 1.0 Rust)"
   },
   "numerics_reference": {
     "n_grid": 400,
     "steps_per_cycle": 4000,
     "ion_subcycling": 20,
-    "notes": "Grid nodes include both electrodes (dx = L/399). Codes may use other numerics; they must report them."
+    "notes": "What the reference used: n_grid nodes including both electrodes, leapfrog with steps_per_cycle electron steps per RF period, ions moved every ion_subcycling electron steps. Other codes may differ; report yours in method."
   },
   "protocol": {
     "total_cycles": 5,
     "average_from_cycle": 4,
-    "phase_origin": "t = 0 at the start of the run, where V = +V0",
-    "notes": "Averages are over the 5th RF cycle (steps 4 N_T to 5 N_T - 1); the ion density is sampled on ion steps only."
+    "notes": "Run exactly 5 RF cycles from the initial state; accumulate averages over cycles 5-5 (the last 1). Cycle k spans t in [(k-1)T, kT)."
   },
   "outputs": {
-    "grid_points": 101,
-    "definitions": {
-      "x_m": "101 uniform points from 0 to L inclusive",
-      "n_e_final": "number of electron macro-particles after the last step",
-      "n_i_final": "number of ion macro-particles after the last step",
-      "ne_avg_m3": "electron density at x_m, averaged over the 5th cycle (time average of the CIC node density, linearly interpolated to x_m)",
-      "ni_avg_m3": "ion density at x_m, same definition"
+    "axes": {
+      "x_m": {
+        "from": 0.0,
+        "to": 0.025,
+        "points": 101,
+        "definition": "Position of the output points, m: uniform from 0 (powered electrode) to L (grounded electrode).",
+        "label_tex": "x",
+        "unit_tex": "\\mathrm{mm}",
+        "display_scale": 1000.0
+      }
+    },
+    "arrays": {
+      "ne_avg_m3": {
+        "axis": "x_m",
+        "definition": "Electron density, m^-3, averaged over every electron time step of the averaging window, then linearly interpolated from the simulation grid to x_m.",
+        "label": "Electron density",
+        "symbol_tex": "n_\\mathrm{e}",
+        "unit_tex": "\\mathrm{m^{-3}}"
+      },
+      "ni_avg_m3": {
+        "axis": "x_m",
+        "definition": "Ion density, m^-3, averaged over the averaging window (ion steps), then linearly interpolated to x_m.",
+        "label": "Ion density",
+        "symbol_tex": "n_\\mathrm{i}",
+        "unit_tex": "\\mathrm{m^{-3}}"
+      }
+    },
+    "scalars": {
+      "n_e_final": {
+        "definition": "Number of electron macro-particles at the end of the last cycle.",
+        "label": "Electron macro-particles at the end",
+        "symbol_tex": "N_\\mathrm{e}",
+        "unit_tex": ""
+      },
+      "n_i_final": {
+        "definition": "Number of ion macro-particles at the end of the last cycle.",
+        "label": "Ion macro-particles at the end",
+        "symbol_tex": "N_\\mathrm{i}",
+        "unit_tex": ""
+      }
     }
   },
   "comparison": {
-    "scalars": ["n_e_final", "n_i_final"],
-    "profiles": ["ne_avg_m3", "ni_avg_m3"],
-    "rule": "A scalar is consistent if |z| <= 2, where z = (x - mean) / (s * sqrt(1 + 1/n)) over the n reference seeds. A profile is consistent if its relative L2 distance from the reference mean is no larger than the 95th percentile of the leave-one-out distances of the reference seeds. Each test flags about 5 % of runs that come from the reference code itself, so one flag in one run is expected now and then; compare several seeds before concluding that codes differ."
-  },
-  "status": "Reference from the RF Plasma Lab engine, a Rust port of eduPIC 1.0 that agrees with upstream eduPIC within about 1 % over 101 cycles. Not an independent benchmark."
+    "scalars": [
+      "n_e_final",
+      "n_i_final"
+    ],
+    "arrays": [
+      "ne_avg_m3",
+      "ni_avg_m3"
+    ],
+    "rule": "Against an ensemble reference: a scalar is within if |z| <= 2, z = (x - mean)/(s sqrt(1 + 1/n)) over the n reference seeds; an array is within if its relative L2 distance from the reference mean is no larger than the 95th percentile of the reference seeds' leave-one-out distances. Each test flags about 5 % of runs of the reference code itself, so compare several seeds before concluding that codes differ. Against a published reference (one run, no spread): differences are shown, without a verdict."
+  }
 }
