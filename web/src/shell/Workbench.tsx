@@ -13,6 +13,7 @@ import { TopBar } from "../ui/TopBar.tsx";
 
 // Theory pulls in markdown-it and the chapter sources; load it on first use.
 const TheoryPage = lazy(() => import("../theory/TheoryPage.tsx").then((m) => ({ default: m.TheoryPage })));
+const HubPage = lazy(() => import("../hub/HubPage.tsx").then((m) => ({ default: m.HubPage })));
 import { ViewSwitcher } from "../ui/ViewSwitcher.tsx";
 import { VIEWS } from "../views/registry.tsx";
 import type { ViewId } from "../views/meta.ts";
@@ -58,6 +59,10 @@ function Lab({ client }: { client: SimulationClient }) {
   const [compare, setCompare] = useState<SavedRunExport | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [theory, setTheory] = useState(() => window.location.hash === "#theory");
+  const [hub, setHub] = useState(() => window.location.hash.startsWith("#cases"));
+  useEffect(() => {
+    if (!hub && window.location.hash.startsWith("#cases")) history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [hub]);
   useEffect(() => {
     const url = theory ? "#theory" : window.location.pathname + window.location.search;
     if ((window.location.hash === "#theory") !== theory) history.replaceState(null, "", url);
@@ -90,6 +95,14 @@ function Lab({ client }: { client: SimulationClient }) {
     downloadJson(`rf-plasma-checkpoint-c${state.snapshot?.cycle ?? 0}.json`, state.checkpoint);
     sim.clearCheckpoint();
   }, [state.checkpoint, state.snapshot?.cycle, sim]);
+
+  if (hub) {
+    return (
+      <Suspense fallback={null}>
+        <HubPage onBack={() => setHub(false)} />
+      </Suspense>
+    );
+  }
 
   if (theory) {
     return (
@@ -133,6 +146,9 @@ function Lab({ client }: { client: SimulationClient }) {
             </Button>
             <Button onClick={() => setTheory(true)} data-action="theory">
               Theory
+            </Button>
+            <Button onClick={() => setHub(true)} data-action="cases">
+              Reference cases
             </Button>
             <Button
               variant="outline"

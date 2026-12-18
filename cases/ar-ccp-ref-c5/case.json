@@ -1,0 +1,62 @@
+{
+  "standard": "rfpl.case.v0.1",
+  "id": "ar-ccp-ref-c5",
+  "title": "Argon CCP, eduPIC reference conditions, first 5 RF cycles",
+  "summary": "Planar argon capacitively coupled discharge at 250 V, 13.56 MHz, 10 Pa, 25 mm, started from a uniform seed of 1000 electron-ion pairs. Short enough to run in a browser. The run is still in its ignition phase, so this checks that codes implement the same model, not steady-state physics.",
+  "source": "Donkó et al., Plasma Sources Sci. Technol. 30, 095017 (2021) (eduPIC 1.0 reference configuration)",
+  "physics": {
+    "geometry": "planar-1d",
+    "gas_set": "argon-edupic",
+    "gap_m": 0.025,
+    "electrode_area_m2": 1.0e-4,
+    "weight": 7.0e4,
+    "pressure_pa": 10.0,
+    "gas_temperature_k": 350.0,
+    "drive": { "type": "cosine", "electrode": "x=0", "amplitude_v": 250.0, "frequency_hz": 13.56e6 },
+    "grounded": "x=L",
+    "circuit": "none (voltage applied directly)",
+    "electrodes": "perfectly absorbing; no secondary emission, no reflection"
+  },
+  "gas_sets": {
+    "argon-edupic": {
+      "electron": "Phelps & Petrovic, Plasma Sources Sci. Technol. 8, R21 (1999), analytic fits as in eduPIC 1.0: elastic (momentum transfer), excitation (11.5 eV, single lumped level), ionisation (15.8 eV)",
+      "electron_scattering": "isotropic in the centre-of-mass frame; target at rest",
+      "ionisation_sharing": "Opal-type: E_new = 10 eV * tan(R * atan(E_avail / 20 eV)); the two electrons leave perpendicular in energy space (chi = acos(sqrt(E/E_avail)), azimuths differ by pi); new ion drawn from the gas Maxwellian",
+      "ion": "Phelps, J. Appl. Phys. 76, 747 (1994): isotropic and backward (charge-exchange-like, chi = pi) Ar+-Ar scattering with a Maxwellian target at T_g",
+      "lookup": "cross sections evaluated on a 1 meV energy grid (nearest point, minimum 1 meV, maximum 999.999 eV)"
+    }
+  },
+  "initial": {
+    "pairs": 1000,
+    "positions": "uniform in (0, L)",
+    "velocities": "each component normal with sigma = sqrt(k T_g / M_Ar), for electrons and ions alike (as in eduPIC 1.0 Rust)"
+  },
+  "numerics_reference": {
+    "n_grid": 400,
+    "steps_per_cycle": 4000,
+    "ion_subcycling": 20,
+    "notes": "Grid nodes include both electrodes (dx = L/399). Codes may use other numerics; they must report them."
+  },
+  "protocol": {
+    "total_cycles": 5,
+    "average_from_cycle": 4,
+    "phase_origin": "t = 0 at the start of the run, where V = +V0",
+    "notes": "Averages are over the 5th RF cycle (steps 4 N_T to 5 N_T - 1); the ion density is sampled on ion steps only."
+  },
+  "outputs": {
+    "grid_points": 101,
+    "definitions": {
+      "x_m": "101 uniform points from 0 to L inclusive",
+      "n_e_final": "number of electron macro-particles after the last step",
+      "n_i_final": "number of ion macro-particles after the last step",
+      "ne_avg_m3": "electron density at x_m, averaged over the 5th cycle (time average of the CIC node density, linearly interpolated to x_m)",
+      "ni_avg_m3": "ion density at x_m, same definition"
+    }
+  },
+  "comparison": {
+    "scalars": ["n_e_final", "n_i_final"],
+    "profiles": ["ne_avg_m3", "ni_avg_m3"],
+    "rule": "A scalar is consistent if |z| <= 2, where z = (x - mean) / (s * sqrt(1 + 1/n)) over the n reference seeds. A profile is consistent if its relative L2 distance from the reference mean is no larger than the 95th percentile of the leave-one-out distances of the reference seeds. Each test flags about 5 % of runs that come from the reference code itself, so one flag in one run is expected now and then; compare several seeds before concluding that codes differ."
+  },
+  "status": "Reference from the RF Plasma Lab engine, a Rust port of eduPIC 1.0 that agrees with upstream eduPIC within about 1 % over 101 cycles. Not an independent benchmark."
+}

@@ -261,6 +261,32 @@ try {
     assert(/one-dimensional/.test(cap) && /not light emission/.test(cap), `caption: ${cap}`);
   });
 
+  await check(12, "reference cases: upload is validated and compared; a share link reproduces the comparison", async () => {
+    await page.click('[data-action="cases"]');
+    await page.waitForSelector('[data-case="ar-ccp-ref-c5"]');
+    assert((await page.locator(".hub-fig svg").count()) >= 2, "reference profiles not drawn");
+    await page.setInputFiles('[data-action="upload"]', path.join(import.meta.dirname, "fixtures/ar-ccp-ref-c5-engine-sample.json"));
+    await page.waitForSelector("[data-verdict]");
+    assert((await page.getAttribute("[data-verdict]", "data-verdict")) === "differs", "sample seed 9001 should be flagged (z = -2.33)");
+    const z = await page.locator('[data-row="n_e_final"]').innerText();
+    assert(/z = -2\.33/.test(z), `unexpected score row: ${z}`);
+    await page.click('[data-action="share"]');
+    const url = await page.textContent("[data-share-url]");
+    const p2 = await ctx.newPage();
+    await p2.goto(url, { waitUntil: "networkidle" });
+    await p2.waitForSelector("[data-verdict]", { timeout: 15000 });
+    assert((await p2.locator('[data-row="n_e_final"]').innerText()) === z, "shared link shows a different comparison");
+    await p2.close();
+    const bad = path.join(import.meta.dirname, "fixtures/bad-result.json");
+    fs.writeFileSync(bad, JSON.stringify({ standard: "rfpl.result.v0.1", case: "ar-ccp-ref-c5" }));
+    await page.setInputFiles('[data-action="upload"]', bad);
+    await page.waitForSelector("[data-problems]");
+    fs.unlinkSync(bad);
+    await page.click('[data-action="back"]');
+    await page.waitForSelector("[data-cycle]");
+    assert(errors.length === 0, errors.join("; "));
+  });
+
   await check(10, "800 px: no horizontal scroll, parameter column collapsed", async () => {
     const p3 = await ctx.newPage();
     await p3.setViewportSize({ width: 800, height: 900 });

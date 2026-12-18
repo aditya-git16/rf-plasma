@@ -25,6 +25,16 @@ Only the eduPIC reference case (Ar, 250 V, 13.56 MHz, 10 Pa, 25 mm) is validated
 
 The reference case starts from a thin seed and needs about 13 RF cycles before sheaths form. The app labels this, and the *Fast start* preset (not validated) skips it.
 
+## Reference cases
+
+The app's *Reference cases* page (`#cases`) is a place to check any PIC code against a precisely defined case.
+
+- **Case definitions:** [`cases/`](cases/). The format and comparison rule are in [`standard/SPEC.md`](standard/SPEC.md).
+- **Reference:** the engine over 64 seeds, `validation/make_reference.py`.
+- **Ways to check a code:** run the independent NumPy starter code ([`codes/python-starter/`](codes/python-starter/)) in the browser via Pyodide, edit it, or upload a result from any code. A share link carries the result.
+- **Cross-check, NumPy starter vs engine** (`validation/check_python_starter.py`, 16 seeds): both codes agree within sampling error. The final particle counts differ by 1.3 and 1.2 standard errors. The mean density profiles differ by 2.4 % (electrons) and 3.8 % (ions), against about 14–15 % seed-to-seed scatter in a single run.
+- **Scope:** the first case covers 5 RF cycles, which is the ignition phase. It checks that codes implement the same model. It is not a steady-state benchmark.
+
 ## Run
 
 ```sh
@@ -33,6 +43,8 @@ cd engine && cargo test --release           # engine tests
 cargo run --release --bin rf-plasma-cli -- --cycles 1 --measure-cycles 50 --out-dir /tmp/rf_run
 node validation/browser_verify.mjs          # browser checks (after npm run build)
 python3 validation/run_validation.py        # comparison with upstream eduPIC
+python3 validation/make_reference.py ar-ccp-ref-c5 64     # rebuild a case reference (needs the release CLI)
+python3 validation/check_python_starter.py ar-ccp-ref-c5 16 # NumPy starter vs reference
 ```
 
 ## License
