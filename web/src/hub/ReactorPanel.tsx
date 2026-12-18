@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { frameIndex, wrapPhase } from "./phase.ts";
 import { ColorBarStrip } from "../views/reactor/ColorBarStrip.tsx";
 import { createReactorScene, type ReactorMode, type ReactorScene, type SceneLabel } from "../views/reactor/scene.ts";
 import { brinkmannEdge } from "./sheath.ts";
@@ -74,7 +75,7 @@ export function ReactorPanel({ gapM, neAvg, niAvg, xt }: { gapM: number; neAvg: 
     let raf = 0;
     const t0 = performance.now() - phase * 4000;
     const tick = (t: number) => {
-      setPhase(((t - t0) / 4000) % 1);
+      setPhase(wrapPhase((t - t0) / 4000));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -82,7 +83,7 @@ export function ReactorPanel({ gapM, neAvg, niAvg, xt }: { gapM: number; neAvg: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, xt]);
 
-  const f = frames[Math.min(frames.length - 1, Math.floor(phase * frames.length))];
+  const f = frames[frameIndex(phase, frames.length)];
   useEffect(() => {
     sceneRef.current?.update({ ne: f.ne, spMm: f.sp, sgMm: f.sg, electrons: EMPTY, ions: EMPTY, kE: 0, kI: 0, neMax });
   }, [f, neMax, mode]);
